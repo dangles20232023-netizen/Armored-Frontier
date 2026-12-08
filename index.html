@@ -31,7 +31,7 @@
 
 #afInspectOverlay{display:none;position:fixed;inset:0;z-index:40;background:#050907ed;backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:18px}.af-inspect-panel{width:min(980px,96vw);height:min(720px,92vh);display:flex;flex-direction:column;background:#18221c;border:1px solid #a4b48c;border-radius:9px;overflow:hidden;box-shadow:0 18px 70px #000d}.af-inspect-head,.af-inspect-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;background:#111a14;border-bottom:1px solid #ffffff25}.af-inspect-head b{display:block;letter-spacing:.12em}.af-inspect-head small{display:block;color:#aeb9a3;font-size:11px;margin-top:4px}.af-inspect-head button{padding:8px 12px}.af-inspect-stage{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse at center,#344332,#0b110d)}#afInspectCanvas{width:100%;height:100%;display:block;touch-action:none}.af-inspect-help{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.1em;color:#d6e2c8;text-shadow:0 2px 4px #000;pointer-events:none}.af-inspect-foot{justify-content:center;border-top:1px solid #ffffff20;border-bottom:0;color:#aeb9a3;font-size:10px;letter-spacing:.08em}@media(max-width:650px){.af-inspect-panel{height:88vh}.af-inspect-head{padding:9px}.af-inspect-head b{font-size:11px}.af-inspect-head button{font-size:10px;padding:7px}}
 </style></head><body>
-<div id="accountGate"><div id="accountCard"><h1>ARMORED FRONTIER</h1><div id="sub">PLAYER ACCOUNT</div><label for="accountUser">USERNAME</label><input id="accountUser" maxlength="20" autocomplete="username" placeholder="Choose a username"><label for="accountPass">PASSWORD</label><input id="accountPass" type="password" maxlength="128" autocomplete="current-password" placeholder="Enter your password"><div id="accountActions"><button class="primary" id="signInBtn">SIGN IN</button><button id="createAccountBtn">CREATE ACCOUNT</button></div><div id="accountError"></div><div id="accountNote">This account system saves progress in this browser on this device only. It is not an online account and cannot sync across devices. Use a unique password; do not reuse an important password.</div></div></div><canvas id="view"></canvas><svg id="aimReticle" aria-hidden="true"><line id="aimLine"/><circle id="centerRing" r="10"/><circle id="cursorRing" r="8"/><circle id="centerDot" r="2.2"/></svg><div id="gunnerScope" aria-hidden="true"><div class="scope-vignette"></div><div class="scope-frame"><div class="scope-cross"><i></i><b></b><em></em></div><div class="scope-range scope-range-left">300<br>200<br>100<br>0</div><div class="scope-range scope-range-right">|<br>|<br>|<br>|</div><div class="scope-label">GUNNER OPTIC · ZOOM</div><div class="scope-bottom">ARMORED FRONTIER <span id="scopeZoomReadout">OPTICAL VIEW</span></div></div></div><div id="map"><canvas id="mapview" width="132" height="132"></canvas><div id="mapHint">M · EXPAND MAP</div></div>
+<div id="accountGate"><div id="accountCard"><h1>ARMORED FRONTIER</h1><div id="sub">PLAYER ACCOUNT · CLOUD SAVE</div><label for="accountUser">EMAIL ADDRESS</label><input id="accountUser" type="email" maxlength="254" autocomplete="email" placeholder="Enter your email"><label for="accountPass">PASSWORD</label><input id="accountPass" type="password" maxlength="128" autocomplete="current-password" placeholder="At least 8 characters"><div id="accountActions"><button class="primary" id="signInBtn">SIGN IN WITH EMAIL</button><button id="createAccountBtn">CREATE ACCOUNT</button></div><button id="googleSignInBtn" style="width:100%;margin-top:9px">CONTINUE WITH GOOGLE</button><div id="accountError" role="status" aria-live="polite"></div><div id="accountNote">Your progress is saved to your account online, so you can use it on different devices. Use a unique password and never share it.</div></div></div><canvas id="view"></canvas><svg id="aimReticle" aria-hidden="true"><line id="aimLine"/><circle id="centerRing" r="10"/><circle id="cursorRing" r="8"/><circle id="centerDot" r="2.2"/></svg><div id="gunnerScope" aria-hidden="true"><div class="scope-vignette"></div><div class="scope-frame"><div class="scope-cross"><i></i><b></b><em></em></div><div class="scope-range scope-range-left">300<br>200<br>100<br>0</div><div class="scope-range scope-range-right">|<br>|<br>|<br>|</div><div class="scope-label">GUNNER OPTIC · ZOOM</div><div class="scope-bottom">ARMORED FRONTIER <span id="scopeZoomReadout">OPTICAL VIEW</span></div></div></div><div id="map"><canvas id="mapview" width="132" height="132"></canvas><div id="mapHint">M · EXPAND MAP</div></div>
 <div id="hud"><div id="top"><div class="panel">ARMORED FRONTIER <span style="color:#9cab87">/ 3D TRAINING GROUNDS</span></div><div class="panel" id="mission">OBJECTIVE: DISABLE HOSTILE VEHICLES</div><div class="panel" id="ammo">AP: 12 &nbsp; HE: 8</div><div class="panel" id="ballistics">ELEV 0.0° · MV 155 m/s</div><div class="panel" id="spHud">SP 0</div></div><div id="center"><div id="message">READY</div></div><div id="repairOverlay" aria-live="polite"><div class="repair-title">FIELD REPAIR</div><div class="repair-time" id="repairTime">8.0</div><div class="repair-track"><span id="repairFill"></span></div><div class="repair-help" id="repairHelp">CREW SUPPORT: NONE</div></div><div id="toast"></div><div id="bottom"><div class="panel" id="status"><div style="display:flex;justify-content:space-between;font-size:12px"><b>VEHICLE STATUS</b><span id="speed">0 km/h</span></div><div id="damage"><div class="part" id="engine">ENGINE · OK</div><div class="part" id="trans">TRANSMISSION · OK</div><div class="part" id="gun">GUN · OK</div><div class="part" id="trackL">LEFT TRACK · OK</div><div class="part" id="trackR">RIGHT TRACK · OK</div><div class="part" id="crew">CREW · READY</div></div></div><div class="panel" id="help"><b>CONTROLS</b><br>Helicopter: W/S tilt forward/back · Shift/Ctrl collective · Q/E yaw · A/D roll · Mouse aims gun · F rockets follow nose tilt · Left click gun<br>Tank: W/S move · A/D steer · Mouse aim · Left click cannon · Hold B machine gun · Right click / Q gunner view · 1–5 — select shell · R — repair when stopped<br>V — camera · T — spot enemy (researched mod + working radio) · N — thermal sights · Y — artillery support · TAB — battle scoreboard · Esc — pause</div></div></div><div id="damageMap"><div class="dm-title">VEHICLE DAMAGE</div><canvas id="damageCanvas" width="220" height="170"></canvas><div id="damageLegend">CREW · MODULES · HULL SECTIONS</div></div><div id="enemyHitMap"><div class="eh-title">ENEMY HITMAP · HOSTILE <span id="ehTarget">—</span></div><div class="eh-sub" id="ehImpact">WAITING FOR HIT</div><canvas id="enemyHitCanvas" width="220" height="112"></canvas><div class="eh-list" id="ehList">No enemy compartments hit yet.</div></div><div id="xrayOverlay" aria-hidden="true"><div class="xray-panel"><div class="xray-head"><h2>INTERNAL X-RAY · VEHICLE COMPARTMENT OVERVIEW</h2><button id="closeXray" type="button">CLOSE · O</button></div><div class="xray-sub" id="xrayVehicleName">LIVE INTERNAL LAYOUT · DAMAGE LOCATIONS</div><div class="xray-views"><div class="xray-view"><h3>SIDE CUTAWAY · FRONT → REAR</h3><canvas id="xraySide" width="760" height="300"></canvas></div><div class="xray-view"><h3>TOP-DOWN LAYOUT</h3><canvas id="xrayTop" width="420" height="300"></canvas></div></div><div class="xray-legend"><span class="xray-key"><i class="xray-dot" style="background:#86b77e"></i> OPERATIONAL</span><span class="xray-key"><i class="xray-dot" style="background:#d9b65e"></i> DAMAGED</span><span class="xray-key"><i class="xray-dot" style="background:#df705d"></i> DISABLED</span><span class="xray-key"><i class="xray-dot" style="background:#75b8d1"></i> CREW POSITION</span></div><div id="xrayList" class="xray-list"></div></div></div><div id="scoreboard"></div><div id="thermalOverlay" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,#9cff9c12,#071b1088);mix-blend-mode:screen"><div style="position:absolute;top:12%;left:50%;transform:translateX(-50%);font:11px ui-monospace,monospace;letter-spacing:.2em;color:#b8ffb8;text-shadow:0 1px 4px #000">THERMAL IMAGING · GAME VIEW</div></div><div id="spawnScreen" class="spawn-screen"><div class="spawn-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0 0 5px">BATTLE DEPLOYMENT</h2><b id="spawnCountdown" style="font-size:24px;color:#d6e89d">5</b></div><label for="spawnSide">FRIENDLY SPAWN POINT</label><select id="spawnSide"><option value="1">WEST BASE · NORTH</option><option value="2">WEST BASE · SOUTH</option></select><p id="spawnPointsText" class="small" style="margin:0 0 12px">DEPLOYMENT IN 5 SECONDS · SELECT A VEHICLE AND AMMUNITION</p><div class="spawn-shell-heading">SELECT VEHICLE · YOUR LINEUP</div><div id="spawnChoices" class="spawn-lineup"></div><div class="loadcard" style="margin-top:12px"><h3>AVAILABLE SHELLS · AMMUNITION LOADOUT</h3><p id="spawnTankName" class="small">Select a vehicle above.</p><div id="spawnAmmo" class="loadammo"></div><div id="spawnAmmoSummary" class="small">Vehicle-specific game capacity · Only researched shells are available.</div></div><div style="display:flex;gap:8px;margin-top:12px"><button id="deployButton" class="primary" style="flex:1;margin:0" disabled>DEPLOY</button><button id="leaveBattle">RETURN TO HANGAR</button></div></div></div>
 <div id="overlay"><div id="menu"><div class="menuhead"><div><h1>ARMORED FRONTIER</h1><div id="sub">VEHICLE COMMAND · RESEARCH & DEVELOPMENT</div></div><div class="rp">ACTIVE TANK RESEARCH<br><span id="rpValue">SELECT A TANK</span></div><div class="rp">SILVER COINS<br><span id="coinValue">0</span> SC</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px"><span id="activeAccountLabel" style="font-size:10px;color:#aeb9a3;letter-spacing:.08em">SIGNED IN</span><button id="signOutBtn" type="button" style="padding:7px 10px;font-size:11px;white-space:nowrap">SIGN OUT</button></div></div>
 <div id="profileBar"><img id="profileAvatar" alt="Profile picture" src="" style="display:none"><div id="profileAvatarFallback" aria-hidden="true" style="width:40px;height:40px;border-radius:50%;border:2px solid #a7b985;background:#293626;display:grid;place-items:center;font-weight:800;color:#dbe8c6;flex:none">?</div><div id="profileIdentity"><div id="profileUsername">PLAYER</div><div id="profileCaption">PLAYER PROFILE</div></div><button id="openCosmeticShop" type="button">COSMETIC SHOP</button></div>
@@ -44,69 +44,102 @@
 <section id="tab-ammo" class="tabpage"><b>SHELL RESEARCH & AMMUNITION</b><div class="loadgrid"><div class="loadcard"><h3>RESEARCHABLE SHELLS</h3><div id="shellResearch"></div></div><div class="loadcard"><h3>SELECTED LOADOUT</h3><label for="shellSelectMirror">RESEARCH PREVIEW</label><select id="shellSelectMirror"><option value="ap">AP</option><option value="he">HE</option><option value="aphe">APHE</option><option value="apcr">APCR</option><option value="heat">HEAT</option></select><p class="small">Shell types have different in-game velocity, damage, and ammunition capacity. Unlock shells with Silver Coins, then choose quantities on the deployment screen before each spawn.</p></div></div></section><section id="tab-shop" class="tabpage"><h3 class="settings-heading">COSMETIC SHOP</h3><div class="researchrow"><span>YOUR BALANCE</span><b id="shopBalance">0 SC</b></div><p class="small">Spend Silver Coins earned in battles on profile badges and vehicle paint schemes. Items are permanently unlocked for this account.</p><div class="researchrow" style="margin:12px 0"><span>DAILY ROTATION · 6 TANK SKINS + 3 PROFILE PICTURES</span><button type="button" id="shopReroll">ROLL SHOP · 100 SC</button></div><p class="small" id="shopDayLabel">New stock every day.</p><div class="loadcard" style="margin:12px 0"><h3>DAILY PROFILE PICTURES</h3><div id="avatarShop" class="cosmetic-grid"></div></div><div class="loadcard"><h3>DAILY TANK SKINS</h3><div id="tankSkinShop" class="cosmetic-grid"></div></div><p class="small" id="shopStatus">Daily stock changes automatically. Spend Silver Coins to roll a fresh selection.</p></section><section id="tab-settings" class="tabpage"><h3 class="settings-heading">ACCOUNT SETTINGS</h3><div class="loadgrid"><div class="loadcard"><b>PROFILE</b><p class="small">Your username and profile picture are saved to this browser for this account.</p><div class="researchrow"><span>USERNAME</span><b id="settingsUsername">PLAYER</b></div><button type="button" id="settingsOpenShop">BROWSE COSMETIC SHOP</button><p class="small" id="profileSaveStatus">Profile picture is stored locally in this browser.</p></div><div class="loadcard"><b>ACCOUNT</b><p class="small">Your game progress and profile are stored locally in this browser. They do not automatically sync to other devices.</p><button id="settingsSignOut" type="button">SIGN OUT</button></div></div><hr class="settings-divider"><h3 class="settings-heading">PLAYER STATISTICS</h3><div id="careerStats" class="loadgrid" style="margin-top:12px"></div><div class="loadcard" style="margin-top:12px"><h3>RECENT BATTLES</h3><div id="battleHistory"></div></div><p class="small">Press TAB during a battle to view the live scoreboard. Battle statistics are saved with this account in this browser.</p><hr class="settings-divider"><h3 class="settings-heading">CUSTOMIZATION</h3><div class="loadgrid"><div class="loadcard"><b>CONTROL SETTINGS</b><p class="small">Change the keyboard key used for each action. Your bindings save to this account in this browser.</p><button type="button" id="openKeybinds" style="width:100%;margin-top:8px">KEYBINDS</button></div><div class="loadcard"><b>DISPLAY & AUDIO</b><p class="small">Adjust game sound effects, render resolution and screen brightness.</p><button type="button" id="openVideoAudio" style="width:100%;margin-top:8px">VIDEO & AUDIO SETTINGS</button></div></div><div id="keybindPanel" class="loadcard settings-subpanel" style="display:none;margin-top:12px"><div class="researchrow"><b>KEYBINDS</b><button type="button" id="closeKeybinds">CLOSE</button></div><p class="small">Select a binding, then press the key you want to assign. Mouse aiming and firing remain on the mouse.</p><div id="keybindRows" class="keybind-grid"></div><button type="button" id="resetKeybinds">RESET TO DEFAULTS</button></div><div id="videoAudioPanel" class="loadcard settings-subpanel" style="display:none;margin-top:12px"><div class="researchrow"><b>VIDEO & AUDIO</b><button type="button" id="closeVideoAudio">CLOSE</button></div><label for="gameVolume">SOUND EFFECT VOLUME · <span id="volumeValue">65%</span></label><input id="gameVolume" type="range" min="0" max="100" value="65" style="width:100%"><label for="renderScale">RENDER RESOLUTION</label><select id="renderScale"><option value="0.5">50% · PERFORMANCE</option><option value="0.75">75% · BALANCED</option><option value="1">100% · NATIVE</option><option value="1.25">125% · HIGH DETAIL</option></select><p class="small">Render resolution changes the game's internal drawing quality; it cannot change your monitor's actual display resolution.</p><label for="screenBrightness">BRIGHTNESS · <span id="brightnessValue">100%</span></label><input id="screenBrightness" type="range" min="60" max="140" value="100" style="width:100%"><p class="small" id="settingsSaveNote">Settings save automatically to your account.</p></div></section>
 <button class="primary" id="start">TO BATTLE</button><div class="small">v22 FIELD SYSTEMS UPDATE · Tank research progress is saved individually. Choose your research target before battle; earned RP is applied directly to that tank.</div></div></div>
 <script>window.addEventListener('unhandledrejection',e=>{const box=document.getElementById('overlay');if(box){box.style.display='flex';box.innerHTML='<div id="menu"><h1>ARMORED FRONTIER</h1><p style="color:#ffb29c">A loading request failed.</p><p class="small">Check your internet connection and reload the game.</p><p class="small">Details: '+String(e.reason&&e.reason.message||e.reason||'Unknown error').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</p></div>'}});window.addEventListener('error',e=>{const box=document.getElementById('overlay');if(box){box.style.display='flex';box.innerHTML='<div id="menu"><h1>ARMORED FRONTIER</h1><p style="color:#ffb29c">The game encountered an error while loading.</p><p class="small">Try reloading the page. If this continues, check that your browser allows the Three.js module to load from the internet.</p><p class="small">Details: '+String(e.message||'Unknown error').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</p></div>'}});</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// Local-browser account system. Fully synchronous: no unresolved promises or
-// crypto APIs can leave the buttons stuck in a pending state.
-function fallbackSha256(bytes){
- const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
- let d=Array.from(bytes),bits=d.length*8;d.push(128);while(d.length%64!==56)d.push(0);let hi=Math.floor(bits/4294967296),lo=bits>>>0;d.push(hi>>>24,(hi>>>16)&255,(hi>>>8)&255,hi&255,lo>>>24,(lo>>>16)&255,(lo>>>8)&255,lo&255);
- let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],r=(x,n)=>(x>>>n)|(x<<(32-n));
- for(let off=0;off<d.length;off+=64){let w=new Uint32Array(64);for(let i=0;i<16;i++){let j=off+i*4;w[i]=(d[j]<<24|d[j+1]<<16|d[j+2]<<8|d[j+3])>>>0}for(let i=16;i<64;i++){let x=w[i-15],y=w[i-2],a=r(x,7)^r(x,18)^(x>>>3),b=r(y,17)^r(y,19)^(y>>>10);w[i]=(w[i-16]+a+w[i-7]+b)>>>0}let [a,b,c,e,f,g,q,z]=h;for(let i=0;i<64;i++){let s1=r(f,6)^r(f,11)^r(f,25),ch=(f&g)^(~f&q),t1=(z+s1+ch+K[i]+w[i])>>>0,s0=r(a,2)^r(a,13)^r(a,22),maj=(a&b)^(a&c)^(b&c),t2=(s0+maj)>>>0;z=q;q=g;g=f;f=(e+t1)>>>0;e=c;c=b;b=a;a=(t1+t2)>>>0}let v=[a,b,c,e,f,g,q,z];h=h.map((x,i)=>(x+v[i])>>>0)}
- return h.map(x=>x.toString(16).padStart(8,'0')).join('')
-}
-function accountHash(password,salt){return fallbackSha256(new TextEncoder().encode(salt+password))}
+// Armored Frontier cloud accounts. The publishable key is intended for browser use;
+// database row-level security ensures each player can access only their own save.
+const AF_SUPABASE_URL='https://rpujsbsteeqawhvnucwz.supabase.co';
+const AF_SUPABASE_PUBLISHABLE_KEY='sb_publishable_Fpbm1RwgF4cnORoYNqXofQ_QkzqocAL';
+const afSupabase=window.supabase.createClient(AF_SUPABASE_URL,AF_SUPABASE_PUBLISHABLE_KEY);
+window.afSupabase=afSupabase;
+window.afCloudReady=false;
+window.afCloudUserId=null;
+let afCloudSaveTimer=null;
+let afCloudPendingData=null;
+let afCloudSavePromise=Promise.resolve();
 function accountMessage(message){const el=document.getElementById('accountError');if(el)el.textContent=message}
-function readAccounts(){const raw=localStorage.getItem('af_accounts');if(!raw)return {};const data=JSON.parse(raw);if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Saved account data is invalid.');return data}
-// Reserved local admin account for this single-browser game build.
-function ensureAdminAccount(){const accounts=readAccounts(),key='000',existing=accounts[key]||{},salt=Array.from({length:16},()=>Math.floor(Math.random()*256).toString(16).padStart(2,'0')).join('');accounts[key]={...existing,salt,hash:accountHash('0000',salt),role:'admin',progress:existing.progress||'{}',createdAt:existing.createdAt||Date.now()};localStorage.setItem('af_accounts',JSON.stringify(accounts));}
-try{ensureAdminAccount()}catch(err){console.warn('Admin account setup failed:',err)}
-function activateAccountInCurrentPage(progress){window.__afPendingAccountProgress=progress;window.dispatchEvent(new CustomEvent('af-account-ready',{detail:{progress}}));const gate=document.getElementById('accountGate');if(gate)gate.style.display='none';const overlay=document.getElementById('overlay');if(overlay)overlay.style.display='flex'}
-function accountAction(mode){
- const userEl=document.getElementById('accountUser'),passEl=document.getElementById('accountPass'),signBtn=document.getElementById('signInBtn'),createBtn=document.getElementById('createAccountBtn');
- const username=userEl.value.trim(),password=passEl.value,key=username.toLowerCase();
- try{
-  if(!/^[A-Za-z0-9_-]{3,20}$/.test(username)){accountMessage('Username must be 3–20 characters: letters, numbers, _ or -.');return}
-  if(mode==='create'&&password.length<8){accountMessage('Password must be at least 8 characters.');return}
-  if(mode==='create'&&key==='000'){accountMessage('Username 000 is reserved for the admin account. Choose SIGN IN.');return}
-  if(!password){accountMessage('Enter your password.');return}
-  const accounts=readAccounts();
-  if(mode==='create'){
-   if(accounts[key]){accountMessage('That username already exists in this browser. Choose SIGN IN.');return}
-   const salt=Array.from({length:16},()=>Math.floor(Math.random()*256).toString(16).padStart(2,'0')).join('');
-   let progress='{}';if(Object.keys(accounts).length===0){const old=localStorage.getItem('af_progress');if(old)progress=old}
-   accounts[key]={salt,hash:accountHash(password,salt),progress,createdAt:Date.now()};
-   localStorage.setItem('af_accounts',JSON.stringify(accounts));
-   const saved=readAccounts();if(!saved[key])throw new Error('The browser did not save the account.');
-   localStorage.setItem('af_active_account',key);localStorage.setItem('af_progress',progress);
-   accountMessage('ACCOUNT CREATED — opening your hangar…');activateAccountInCurrentPage(progress);return;
-  }
-  const account=accounts[key];
-  if(!account){accountMessage('Account not found in this browser. If this is your first time, choose CREATE ACCOUNT.');return}
-  if(!account.salt||!account.hash||accountHash(password,account.salt)!==account.hash){accountMessage('Incorrect password. Check capitalization and try again.');return}
-  localStorage.setItem('af_active_account',key);localStorage.setItem('af_progress',account.progress||'{}');window.isAdminAccount=account.role==='admin';
-  accountMessage(window.isAdminAccount?'ADMIN SIGNED IN — opening your hangar…':'SIGNED IN — opening your hangar…');activateAccountInCurrentPage(account.progress||'{}');
- }catch(err){console.error('Account action error:',err);accountMessage('ACCOUNT ERROR: '+(err&&err.message?err.message:'Browser storage is unavailable.'))}
+function activateAccountInCurrentPage(progress,user){
+ window.afCloudUserId=user.id;
+ window.afCloudReady=true;
+ window.isAdminAccount=false;
+ window.__afPendingAccountProgress=progress;
+ window.dispatchEvent(new CustomEvent('af-account-ready',{detail:{progress}}));
+ const gate=document.getElementById('accountGate');if(gate)gate.style.display='none';
+ const overlay=document.getElementById('overlay');if(overlay)overlay.style.display='flex';
+ const label=document.getElementById('activeAccountLabel');if(label)label.textContent='SIGNED IN · '+(user.email||'PLAYER');
+ try{localStorage.setItem('af_active_account','cloud:'+user.id);localStorage.setItem('af_progress',progress)}catch(e){}
 }
-const signBtn=document.getElementById('signInBtn'),createBtn=document.getElementById('createAccountBtn');
-signBtn.addEventListener('click',()=>accountAction('signin'));
-createBtn.addEventListener('click',()=>accountAction('create'));
-document.getElementById('accountPass').addEventListener('keydown',e=>{if(e.key==='Enter')accountAction('signin')});
-try{const active=localStorage.getItem('af_active_account')||'',accounts=readAccounts();if(active&&accounts[active]){window.isAdminAccount=accounts[active].role==='admin';document.getElementById('accountGate').style.display='none'}else if(active)localStorage.removeItem('af_active_account')}catch(err){accountMessage('BROWSER STORAGE ERROR: '+(err&&err.message?err.message:'Enable site storage and reload.'))}
-
-// If the 3D module never finishes (common when a browser blocks local-file module imports),
-// show a useful diagnostic instead of leaving the user with an apparently inert screen.
-window.setTimeout(()=>{
- if(document.documentElement.dataset.gameReady==='true')return;
- const active=localStorage.getItem('af_active_account');
- if(!active)return;
- const overlay=document.getElementById('overlay');
- if(overlay && !overlay.querySelector('[data-startup-diagnostic]')){
-  const panel=document.createElement('div');panel.id='menu';panel.dataset.startupDiagnostic='true';
-  panel.innerHTML='<h1>ARMORED FRONTIER</h1><p style="color:#ffb29c">The account is signed in, but the 3D hangar has not finished loading.</p><p class="small">This browser may be blocking the 3D engine while opening the game as a local file. Make sure you are connected to the internet and allow Safari to load content from jsDelivr/unpkg. Reload the game after allowing it.</p><button id="reloadGameNow" class="primary">RELOAD GAME</button>';
-  overlay.innerHTML='';overlay.appendChild(panel);
-  document.getElementById('reloadGameNow').addEventListener('click',()=>window.location.assign(window.location.href));
- }
-},60000);
+async function loadCloudAccount(session){
+ if(!session?.user)return;
+ window.afCloudReady=false;
+ window.afCloudUserId=session.user.id;
+ accountMessage('Loading your cloud save…');
+ const {data,error}=await afSupabase.from('player_saves').select('save_data').eq('user_id',session.user.id).maybeSingle();
+ if(error){console.error('Cloud save load failed:',error);accountMessage('Could not load your cloud save: '+error.message);return}
+ const progress=data?.save_data?JSON.stringify(data.save_data):'{}';
+ activateAccountInCurrentPage(progress,session.user);
+ accountMessage('Signed in. Your cloud save is ready.');
+}
+window.afCloudSaveNow=async function(data){
+ if(!window.afCloudReady||!window.afCloudUserId)return;
+ const parsed=typeof data==='string'?JSON.parse(data):data;
+ const result=await afSupabase.from('player_saves').upsert({user_id:window.afCloudUserId,save_data:parsed,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+ if(result.error){console.error('Cloud save failed:',result.error);accountMessage('Cloud save error: '+result.error.message);throw result.error}
+ afCloudPendingData=null;
+ return true;
+};
+window.afCloudSave=function(data){
+ if(!window.afCloudReady||!window.afCloudUserId)return;
+ afCloudPendingData=data;
+ clearTimeout(afCloudSaveTimer);
+ afCloudSaveTimer=setTimeout(()=>{
+  const pending=afCloudPendingData;
+  afCloudSavePromise=window.afCloudSaveNow(pending).catch(()=>{});
+ },1200);
+};
+window.afCloudFlush=async function(){
+ clearTimeout(afCloudSaveTimer);
+ if(afCloudPendingData!==null)await window.afCloudSaveNow(afCloudPendingData);
+ else await afCloudSavePromise;
+};
+async function emailAction(mode){
+ const email=document.getElementById('accountUser').value.trim();
+ const password=document.getElementById('accountPass').value;
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){accountMessage('Enter a valid email address.');return}
+ if(password.length<8){accountMessage('Password must be at least 8 characters.');return}
+ const buttons=['signInBtn','createAccountBtn','googleSignInBtn'].map(id=>document.getElementById(id));
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  if(mode==='create'){
+   const {data,error}=await afSupabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname}});
+   if(error)throw error;
+   if(data.session)await loadCloudAccount(data.session);
+   else accountMessage('Account created! Check your email for a confirmation link, then return here to sign in.');
+  }else{
+   const {data,error}=await afSupabase.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   await loadCloudAccount(data.session);
+  }
+ }catch(err){console.error('Email account error:',err);accountMessage(err.message||'Could not complete sign-in.')}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
+document.getElementById('signInBtn').addEventListener('click',()=>emailAction('signin'));
+document.getElementById('createAccountBtn').addEventListener('click',()=>emailAction('create'));
+document.getElementById('accountPass').addEventListener('keydown',e=>{if(e.key==='Enter')emailAction('signin')});
+document.getElementById('googleSignInBtn').addEventListener('click',async()=>{
+ try{
+  const {error}=await afSupabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+window.location.pathname}});
+  if(error)throw error;
+ }catch(err){console.error('Google sign-in error:',err);accountMessage(err.message||'Google sign-in could not start.')}
+});
+(async()=>{
+ try{
+  const {data,error}=await afSupabase.auth.getSession();
+  if(error)throw error;
+  if(data.session)await loadCloudAccount(data.session);
+  else {const gate=document.getElementById('accountGate');if(gate)gate.style.display='flex'}
+ }catch(err){console.error('Supabase startup error:',err);accountMessage('Account service could not load: '+(err.message||'Please reload the page.'))}
+})();
 </script>
 <script type="module">
 let THREE;
@@ -324,21 +357,22 @@ progression.lineup=progression.lineup.map((id,i)=>i<progression.lineupSlots&&pro
 for(let i=0;i<5;i++)if(i<progression.lineupSlots&&!progression.lineup[i]){const starter=countries[progression.nation||'usa'].tanks.find(t=>progression.vehicles.includes(t[0])&&!progression.lineup.includes(t[0]));progression.lineup[i]=starter?starter[0]:null}
 progression.lineupShells=progression.lineupShells||['ap','ap','ap','ap','ap'];progression.nation=progression.nation||'usa';progression.mods=progression.mods||{};progression.modRP=progression.modRP||{};progression.vehicleShells=progression.vehicleShells||{};progression.crewSkillXP=progression.crewSkillXP||{};progression.map='random';
 const shellInfo={ap:{name:'AP',desc:'Solid armor-piercing shot · balanced velocity and damage',cost:0,damage:58,ammo:12,speed:155,color:0xffd28a},he:{name:'HE',desc:'High explosive · stronger against lightly protected targets',cost:0,damage:34,ammo:8,speed:130,color:0xffa66b},aphe:{name:'APHE',desc:'Armor-piercing explosive · higher post-hit damage',cost:500,damage:78,ammo:8,speed:145,color:0xffd18a},apcr:{name:'APCR',desc:'High-velocity shot · reduced damage, better front-armor performance',cost:1100,damage:68,ammo:10,speed:190,color:0xc9e5ff},heat:{name:'HEAT',desc:'Chemical-energy shot · consistent damage at range',cost:1800,damage:72,ammo:6,speed:115,color:0xffa35c}};
-function saveProgress(){const data=JSON.stringify(progression);localStorage.setItem('af_progress',data);if(activeAccountName){try{const accounts=JSON.parse(localStorage.getItem('af_accounts')||'{}');if(accounts[activeAccountName]){accounts[activeAccountName].progress=data;localStorage.setItem('af_accounts',JSON.stringify(accounts))}}catch(e){console.warn('Account save failed',e)}}renderProgression();renderCareer();renderMods();renderLineup()}
+function saveProgress(){const data=JSON.stringify(progression);localStorage.setItem('af_progress',data);if(window.afCloudSave)window.afCloudSave(data);if(activeAccountName){try{const accounts=JSON.parse(localStorage.getItem('af_accounts')||'{}');if(accounts[activeAccountName]){accounts[activeAccountName].progress=data;localStorage.setItem('af_accounts',JSON.stringify(accounts))}}catch(e){console.warn('Account save failed',e)}}renderProgression();renderCareer();renderMods();renderLineup()}
 
-document.getElementById('signOutBtn')?.addEventListener('click',()=>{
+document.getElementById('signOutBtn')?.addEventListener('click',async()=>{
  try{
   if(typeof saveProgress==='function')saveProgress();
-  localStorage.removeItem('af_active_account');
-  activeAccountName='';
+  if(window.afCloudFlush)await window.afCloudFlush();
+  const {error}=await window.afSupabase.auth.signOut();if(error)throw error;
+  window.afCloudReady=false;window.afCloudUserId=null;activeAccountName='';
   const pass=document.getElementById('accountPass');if(pass)pass.value='';
   const user=document.getElementById('accountUser');if(user)user.value='';
-  const msg=document.getElementById('accountError');if(msg)msg.textContent='You have signed out. Sign in or create an account to continue.';
+  const msg=document.getElementById('accountError');if(msg)msg.textContent='You have signed out. Sign in to continue.';
   const gate=document.getElementById('accountGate');if(gate)gate.style.display='flex';
   const overlay=document.getElementById('overlay');if(overlay)overlay.style.display='none';
   if(typeof game==='object'&&game){game.active=false;game.paused=true;}
   if(typeof renderer!=='undefined'&&renderer&&renderer.domElement)renderer.domElement.style.pointerEvents='none';
- }catch(err){console.error('Sign-out error:',err);const msg=document.getElementById('accountError');if(msg)msg.textContent='Could not sign out cleanly: '+(err.message||'unknown error');}
+ }catch(err){console.error('Sign-out error:',err);const msg=document.getElementById('accountError');if(msg)msg.textContent='Could not sign out: '+(err.message||'Unknown error')}
 });
 
 function renderCareer(){const st=progression.stats||{};const box=document.getElementById('careerStats'),hist=document.getElementById('battleHistory');if(!box||!hist)return;const cards=[['BATTLES',st.battles||0],['VICTORIES',st.wins||0],['KILLS',st.kills||0],['K/D',`${st.kills||0}/${st.losses||0}`],['HIT RATE',(st.shots?Math.round((st.hits||0)/st.shots*100):0)+'%'],['TOTAL SCORE',(st.score||0).toLocaleString()],['SP EARNED',(st.spEarned||0).toLocaleString()],['SILVER COINS',progression.coins.toLocaleString()]];box.innerHTML=cards.map(([k,v])=>`<div class="statbox"><small>${k}</small><b>${v}</b></div>`).join('');let rows=(st.history||[]).slice(0,8);hist.innerHTML=rows.length?rows.map(b=>`<div class="researchrow"><div><b>${b.result} · ${b.vehicle}</b><small>${b.kills} kills · ${b.score} score · ${b.duration} min</small></div><span>${b.sp} SP</span></div>`).join(''):'<p class="small">No battles recorded yet. Deploy to start your record.</p>'}

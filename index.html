@@ -76,7 +76,16 @@ async function loadCloudAccount(session){
  accountMessage('Loading your cloud save…');
  const {data,error}=await afSupabase.from('player_saves').select('save_data').eq('user_id',session.user.id).maybeSingle();
  if(error){console.error('Cloud save load failed:',error);accountMessage('Could not load your cloud save: '+error.message);return}
- const progress=data?.save_data?JSON.stringify(data.save_data):'{}';
+ if(!data){
+  // Start a genuinely new player with clean default progression; do not import
+  // another browser account's old local-only progress into this cloud account.
+  const created=await afSupabase.from('player_saves').upsert({user_id:session.user.id,save_data:{},updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(created.error){accountMessage('Could not create your cloud save: '+created.error.message);return}
+  try{localStorage.removeItem('af_active_account');localStorage.setItem('af_progress','{}')}catch(e){}
+  window.location.reload();
+  return;
+ }
+ const progress=JSON.stringify(data.save_data||{});
  activateAccountInCurrentPage(progress,session.user);
  accountMessage('Signed in. Your cloud save is ready.');
 }

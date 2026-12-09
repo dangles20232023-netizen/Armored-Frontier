@@ -474,7 +474,7 @@ function renderLineup(){
  const hint=document.getElementById('lineupHint');if(hint)hint.textContent=`${progression.lineup.filter(Boolean).length} tank(s) assigned · ${progression.lineupSlots} slot(s) unlocked. Empty slots are allowed.`;
  saveLineupIfNeeded();
 }
-function saveLineupIfNeeded(){try{const data=JSON.stringify(progression);localStorage.setItem('af_progress',data);if(activeAccountName){const accounts=JSON.parse(localStorage.getItem('af_accounts')||'{}');if(accounts[activeAccountName]){accounts[activeAccountName].progress=data;localStorage.setItem('af_accounts',JSON.stringify(accounts))}}}catch(e){}}
+function saveLineupIfNeeded(){try{const data=JSON.stringify(progression);localStorage.setItem('af_progress',data);if(window.afCloudSave)window.afCloudSave(data);if(activeAccountName){const accounts=JSON.parse(localStorage.getItem('af_accounts')||'{}');if(accounts[activeAccountName]){accounts[activeAccountName].progress=data;localStorage.setItem('af_accounts',JSON.stringify(accounts))}}}catch(e){console.warn('Lineup save failed',e)}}
 const modificationData=[
 {id:'engine',name:'Engine Tuning',cost:450,desc:'+8% vehicle top speed',apply:c=>c.speed*=1.08},
 {id:'tracks',name:'Reinforced Tracks',cost:350,desc:'+10% steering response',apply:c=>c.turn*=1.10},

@@ -1141,8 +1141,86 @@ function makeTank(kind='medium',color=0x687455,vehicleId='generic'){
    add(hull,.035,.18,.035,detailSteel,side*(width*.49),1.58,z,0,0,side*.16);
    add(hull,.08,.06,.12,detailDark,side*(width*.46),1.32,z);
  }
- // Keep the extra detail count bounded; the scene reuses shared materials and simple meshes.
- root.userData.vehicleVisuals={tracked:!wheeled,wheeled,detailLevel:'high'};
+ // Model-family refinement pass: recognizable silhouettes rather than one generic hull.
+ // These are procedural 3D details, not imported CAD assets; each family gets distinct geometry.
+ const familySteel=mat(0x596057,.82,.28),familyDark=mat(0x202521,.94,.12),familyGlass=mat(0x1d3034,.2,.38),familyRubber=mat(0x171a18,.98,.02);
+ let modelFamily='generic';
+ if(/m4a1|m4a2|m4a3|sherman|m10|m36|m18 hellcat|m4a3e2/.test(nm)){
+   modelFamily='sherman-family';
+   // Cast/rounded turret crown, prominent rotor-style commander cupola and thick mantlet.
+   const castTurret=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),turretMat);
+   castTurret.scale.set(width*.285,.39,length*.19);castTurret.position.set(0,.42,-.01);castTurret.castShadow=true;turret.add(castTurret);
+   addRounded(turret,.82,.48,.52,turretMat,0,.28,.48,-.08);
+   cyl(turret,.23,.25,.12,familySteel,0,.79,-.18,'y',12);
+   for(let side of [-1,1]){
+     // Sherman-style vertical volute suspension bogie housings and return rollers.
+     for(let j=0;j<3;j++){
+       const z=-length*.28+j*length*.28;
+       add(hull,.16,.58,.72,bodyMat,side*(width*.48),.72,z);
+       cyl(hull,.11,.11,.2,familySteel,side*(width/2+.48),.72,z,'x',10);
+     }
+     add(hull,.16,.2,length*.78,bodyMat,side*(width*.49),1.42,-.02);
+   }
+ }else if(/t-34|t-34-85/.test(nm)){
+   modelFamily='t34-family';
+   // Distinct steep glacis and faceted hexagonal late-war turret.
+   addRounded(hull,width*.91,.23,length*.38,bodyMat,0,1.68,length*.32,-.52);
+   addRounded(turret,width*.76,.62,length*.34,turretMat,0,.34,-.02,-.08);
+   for(let side of [-1,1]){
+     add(turret,.16,.48,.48,turretMat,side*width*.34,.31,-.04,0,0,side*.16);
+     cyl(hull,.13,.13,.16,familySteel,side*(width/2+.48),.73,-length*.12,'x',10);
+   }
+   add(hull,.48,.34,.5,familyDark,0,1.82,-length*.38);
+ }else if(/tiger ii|king tiger|tiger 2/.test(nm)){
+   modelFamily='tiger-ii-family';
+   // Broad angular turret and heavy frontal mantlet with separated side skirts.
+   addRounded(turret,width*.78,.92,length*.48,turretMat,0,.36,-.04,-.04);
+   addRounded(turret,width*.58,.52,.36,turretMat,0,.38,.34);
+   add(turret,.22,.5,.72,turretMat,-width*.39,.22,-.02,0,0,-.16);
+   add(turret,.22,.5,.72,turretMat,width*.39,.22,-.02,0,0,.16);
+   for(let side of [-1,1])for(let j=0;j<4;j++)add(hull,.12,.54,length*.17,bodyMat,side*(width/2+.22),1.02,-length*.29+j*length*.19);
+ }else if(/tiger i|panzer vi tiger|panther|jagdpanther/.test(nm)){
+   modelFamily='german-ww2-family';
+   // Sloped Panther glacis / Tiger boxier front, plus distinctive mantlet.
+   if(/panther|jagdpanther/.test(nm))addRounded(hull,width*.92,.24,length*.4,bodyMat,0,1.68,length*.31,-.48);
+   else addRounded(hull,width*.92,.3,length*.32,bodyMat,0,1.66,length*.34,-.12);
+   addRounded(turret,width*.77,.68,length*.39,turretMat,0,.31,-.04,/panther|jagdpanther/.test(nm)?-.08:0);
+   addRounded(turret,.7,.46,.46,turretMat,0,.24,.37);
+   for(let side of [-1,1]){
+     add(hull,.14,.54,length*.82,bodyMat,side*(width/2+.19),1.0,0);
+     for(let j=0;j<5;j++)cyl(hull,.045,.045,.08,familySteel,side*(width/2+.31),.72,-length*.35+j*length*.17,'x',8);
+   }
+ }else if(/abrams|m1a1|m1a2|leopard 2|challenger 2|challenger 3|black night|kf51|t-90|t-80|t-72|t-14/.test(nm)){
+   modelFamily='modern-mbt-family';
+   const sovietModern=/t-90|t-80|t-72|t-14/.test(nm);
+   // Angular composite turret cheeks, rear bustle and modern sight housings.
+   for(let side of [-1,1]){
+     const cheek=addRounded(turret,width*.28,.62,length*.24,turretMat,side*width*.27,.2,.12,0,0,side*.18);
+     cheek.rotation.y=side*.1;
+     add(turret,.18,.22,length*.32,familyDark,side*width*.31,.05,-.32,0,0,side*.04);
+     if(!sovietModern)add(hull,.16,.48,length*.82,bodyMat,side*(width*.51),1.08,-.02,0,0,side*.03);
+   }
+   if(!sovietModern){
+     addRounded(turret,width*.62,.38,length*.25,turretMat,0,.16,-length*.22);
+     add(turret,.3,.28,.34,familyDark,.28,.68,-.18);
+     add(turret,.16,.16,.22,familyGlass,.28,.72,-.18);
+   }else{
+     // Low-profile Soviet commander's sight and compact turret roof fittings.
+     add(turret,.3,.2,.32,familyDark,0,.68,-.2);
+     for(let j=0;j<6;j++)add(turret,.2,.17,.22,mat(0x59634b),Math.cos(j*Math.PI/3)*.55,.48,Math.sin(j*Math.PI/3)*.32,0,j*Math.PI/3,.08);
+   }
+   for(let side of [-1,1])for(let j=0;j<5;j++)add(hull,.14,.44,length*.14,bodyMat,side*(width*.51),1.03,-length*.32+j*length*.16);
+ }else if(/m60|m48|patton|centurion|chieftain/.test(nm)){
+   modelFamily='cold-war-rounded-turret';
+   const crown=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),turretMat);
+   crown.scale.set(width*.29,.38,length*.2);crown.position.set(0,.36,-.02);crown.castShadow=true;turret.add(crown);
+   addRounded(turret,.88,.42,.5,turretMat,0,.24,.42);
+   cyl(turret,.22,.24,.12,familySteel,0,.72,-.2,'y',12);
+   for(let side of [-1,1])add(hull,.15,.48,length*.76,bodyMat,side*(width*.5),1.03,-.02);
+ }
+ // Additional visible track pins, towing fittings and lights remain lightweight.
+ root.userData.vehicleVisuals={tracked:!wheeled,wheeled,detailLevel:'family-refined',modelFamily};
+
  return {root,hull,turret,gunPivot,barrelLength:barrelLen,kind,width,length,vehicleId};
 }
 function createWorld(){while(scene.children.length>0){let c=scene.children[0];scene.remove(c)}let mapType=document.getElementById('mapSelect')?.value||progression.map||'plains';if(mapType==='random'){mapType=['plains','village','desert','snow','forest','mountain','industrial','coastal'][Math.floor(Math.random()*8)];const selector=document.getElementById('mapSelect');if(selector)selector.dataset.activeMap=mapType;}scene.add(new THREE.HemisphereLight(0xdde8ed,0x596044,1.45),sun);sun.position.set(-260,420,-180);const palettes={plains:[0x9eafb5,0x566846,0x918568],village:[0xb2a89a,0x766b59,0x8a7961],desert:[0xd2b68a,0x9b875d,0xb69a6e],snow:[0xb8c7d1,0x9aa8a5,0xd0d2cc],forest:[0x82968a,0x3f5a3c,0x6f765b],mountain:[0x9aa4a5,0x666b64,0x8c887c],industrial:[0x87918e,0x515c56,0x6e716b],coastal:[0xb0b9b0,0x788a69,0x9b9a7f]};const pal=palettes[mapType]||palettes.plains;scene.background=new THREE.Color(pal[0]);scene.fog=new THREE.Fog(pal[0],300,850);mats.ground.color.setHex(pal[1]);

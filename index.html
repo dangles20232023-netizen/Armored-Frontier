@@ -2007,6 +2007,116 @@ const _afSpawnEraV25=spawnVehicleFromSlot;spawnVehicleFromSlot=function(slot,fre
 // Keep the systems panel current when the selected vehicle changes.
 const _afRefreshSelectV25=afRefreshSelect;afRefreshSelect=function(){_afRefreshSelectV25();if(document.getElementById('tab-systems')?.classList.contains('active'))afRenderAdvanced()};
 
+
+// Armored Frontier v26: field immersion, crew progression, replay tools and
+// tracked-vehicle surface feedback. Existing inspection, damage and scenery
+// systems are reused rather than duplicated.
+af.version='v26';
+af.settings=af.settings||{};
+af.settings.crewCareer=af.settings.crewCareer||{};
+const afReplay={frames:[],max:1500,last:0,playing:false,index:0,weather:null,particles:null,trackMarks:[],lastTrack:0};
+function afCareer(id){return af.settings.crewCareer[id]||(af.settings.crewCareer[id]={xp:0,level:1,battles:0,kos:0,assists:0})}
+function afSaveCareer(){try{afSave()}catch(e){console.warn('Crew career save skipped',e)}}
+function afRecordReplay(dt){
+ if(!game.active||!player||game.paused)return;
+ afReplay.last+=dt;if(afReplay.last<.12)return;afReplay.last=0;
+ const p=player;afReplay.frames.push({t:game.time||0,x:p.x,z:p.z,a:p.a||0,turret:p.turret||0,hp:p.hp||0,sp:game.sp||0,k:game.kills||0,weather:afReplay.weather?.type||'clear'});
+ if(afReplay.frames.length>afReplay.max)afReplay.frames.shift();
+}
+function afAddTrackMarks(){
+ if(!player||!game.active||player.config?.helicopter||Math.abs(player.speed||0)<2)return;
+ const p=player;if(performance.now()-afReplay.lastTrack<180)return;afReplay.lastTrack=performance.now();
+ const side=Math.cos(p.a||0),forward=Math.sin(p.a||0),spacing=1.05;
+ for(const sign of [-1,1]){
+  const x=p.x+side*sign*1.05-forward*.35,z=p.z-forward*sign*1.05-side*.35;
+  const mark=new THREE.Mesh(new THREE.CircleGeometry(.22,7),new THREE.MeshBasicMaterial({color:0x252820,transparent:true,opacity:.22,depthWrite:false}));
+  mark.rotation.x=-Math.PI/2;mark.position.set(x,groundHeight(x,z)+.035,z);mark.scale.set(1,2.7,1);scene.add(mark);afReplay.trackMarks.push(mark);
+ }
+ while(afReplay.trackMarks.length>500){const old=afReplay.trackMarks.shift();scene.remove(old);old.geometry.dispose();old.material.dispose()}
+}
+function afSetWeather(){
+ const map=document.getElementById('mapSelect')?.dataset.activeMap||document.getElementById('mapSelect')?.value||'plains';
+ const roll=Math.random();let type='clear';
+ if(map==='snow')type=roll<.58?'snow':roll<.78?'fog':'clear';
+ else if(map==='coastal'||map==='forest')type=roll<.22?'rain':roll<.42?'fog':'clear';
+ else type=roll<.12?'rain':roll<.23?'fog':'clear';
+ afReplay.weather={type};if(!scene)return;
+ if(afReplay.particles){scene.remove(afReplay.particles);afReplay.particles.geometry.dispose();afReplay.particles.material.dispose();afReplay.particles=null}
+ scene.fog.near=type==='fog'?75:300;scene.fog.far=type==='fog'?430:850;
+ if(type==='rain'||type==='snow'){
+  const count=type==='rain'?650:420,positions=new Float32Array(count*3);
+  for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*260;positions[i*3+1]=Math.random()*85;positions[i*3+2]=(Math.random()-.5)*260}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  const material=new THREE.PointsMaterial({color:type==='rain'?0x9fb4c2:0xe8eee9,size:type==='rain'?.13:.32,transparent:true,opacity:type==='rain'?.48:.78});
+  afReplay.particles=new THREE.Points(geo,material);scene.add(afReplay.particles);
+ }
+ toast('BATTLE CONDITIONS · '+type.toUpperCase());
+}
+function afWeatherTick(dt){
+ const cloud=afReplay.particles;if(!cloud||!player)return;
+ const pos=cloud.geometry.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  let y=pos.getY(i)-(afReplay.weather?.type==='snow'?dt*3.2:dt*30);
+  if(y<0)y=65+Math.random()*20;
+  pos.setY(i,y);
+  if(i%4===0){pos.setX(i,pos.getX(i)+(Math.random()-.5)*dt*1.4)}
+ }
+ cloud.position.set(player.x,0,player.z);pos.needsUpdate=true;
+}
+function afCareerAward(win){
+ const id=player?.config?.id||progression.lineup?.[game.currentSlot||0];if(!id)return;
+ const c=afCareer(id),xp=Math.max(25,Math.round((game.score||0)*.12+(game.kills||0)*90+(game.assists||0)*45+(win?120:40)));
+ c.xp+=xp;c.battles++;c.kos+=game.kills||0;c.assists+=game.assists||0;
+ const old=c.level;c.level=Math.min(100,1+Math.floor(Math.sqrt(c.xp/180)));
+ afSaveCareer();toast('CREW CAREER · +'+xp+' XP · LEVEL '+c.level+(c.level>old?' · PROMOTED':''));
+}
+function afReplayPanel(){
+ let o=document.getElementById('afReplayOverlay');if(o){o.style.display='flex';afDrawReplay();return}
+ o=document.createElement('div');o.id='afReplayOverlay';o.style.cssText='position:fixed;inset:0;z-index:1200;background:#080d0bea;display:flex;align-items:center;justify-content:center;padding:18px;font:13px system-ui;color:#edf0e5';
+ o.innerHTML='<div style="width:min(760px,96vw);background:#182119;border:1px solid #77866c;border-radius:9px;padding:16px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="letter-spacing:.12em">BATTLE REPLAY · TACTICAL VIEW</b><button id="afReplayClose">CLOSE</button></div><p id="afReplayInfo" style="color:#c6d0bd">Recorded vehicle movement and battle events.</p><canvas id="afReplayCanvas" width="720" height="390" style="width:100%;background:#283528;border:1px solid #65715c;border-radius:5px"></canvas><div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button id="afReplayBack">◀ STEP</button><input id="afReplayRange" type="range" min="0" max="0" value="0" style="flex:1"><button id="afReplayForward">STEP ▶</button></div><small style="color:#b8c4af">A tactical playback of recorded player movement; it does not alter the live battle.</small></div>';
+ document.body.appendChild(o);o.querySelector('#afReplayClose').onclick=()=>o.style.display='none';
+ o.querySelector('#afReplayBack').onclick=()=>{afReplay.index=Math.max(0,afReplay.index-1);afDrawReplay()};
+ o.querySelector('#afReplayForward').onclick=()=>{afReplay.index=Math.min(afReplay.frames.length-1,afReplay.index+1);afDrawReplay()};
+ o.querySelector('#afReplayRange').oninput=e=>{afReplay.index=Number(e.target.value);afDrawReplay()};
+ afDrawReplay();
+}
+function afDrawReplay(){
+ const o=document.getElementById('afReplayOverlay');if(!o)return;
+ const frames=afReplay.frames,canvas=o.querySelector('canvas'),ctx=canvas.getContext('2d'),range=o.querySelector('#afReplayRange'),info=o.querySelector('#afReplayInfo');
+ range.max=Math.max(0,frames.length-1);range.value=Math.min(afReplay.index,Math.max(0,frames.length-1));
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#344332';ctx.fillRect(0,0,canvas.width,canvas.height);
+ if(!frames.length){info.textContent='No battle replay has been recorded yet. Deploy and play a battle first.';return}
+ const minX=Math.min(...frames.map(f=>f.x)),maxX=Math.max(...frames.map(f=>f.x)),minZ=Math.min(...frames.map(f=>f.z)),maxZ=Math.max(...frames.map(f=>f.z));
+ const sx=x=>35+(x-minX)/Math.max(1,maxX-minX)*650,sy=z=>25+(z-minZ)/Math.max(1,maxZ-minZ)*335;
+ ctx.strokeStyle='#d7d9b4';ctx.lineWidth=2;ctx.beginPath();frames.forEach((f,i)=>i?ctx.lineTo(sx(f.x),sy(f.z)):ctx.moveTo(sx(f.x),sy(f.z)));ctx.stroke();
+ const f=frames[Math.min(afReplay.index,frames.length-1)];ctx.fillStyle='#f4cf58';ctx.beginPath();ctx.arc(sx(f.x),sy(f.z),7,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#151a12';ctx.stroke();
+ ctx.fillStyle='#e6ebdd';ctx.font='12px system-ui';ctx.fillText('START',sx(frames[0].x)+8,sy(frames[0].z)-8);ctx.fillText('CURRENT',sx(f.x)+10,sy(f.z)-8);
+ info.textContent='FRAME '+(afReplay.index+1)+' / '+frames.length+' · TIME '+f.t.toFixed(1)+'s · KNOCKOUTS '+f.k+' · '+f.weather.toUpperCase();
+}
+function afInstallFieldTools(){
+ if(document.getElementById('afFieldTools'))return;
+ const box=document.createElement('div');box.id='afFieldTools';box.style.cssText='position:fixed;right:14px;top:82px;z-index:80;display:flex;gap:6px;flex-direction:column;pointer-events:auto';
+ box.innerHTML='<button id="afReplayOpen" style="background:#202c20;color:#edf0e5;border:1px solid #82916e;padding:8px;border-radius:4px">BATTLE REPLAY</button><button id="afCrewOpen" style="background:#202c20;color:#edf0e5;border:1px solid #82916e;padding:8px;border-radius:4px">CREW CAREER</button>';
+ document.body.appendChild(box);box.querySelector('#afReplayOpen').onclick=afReplayPanel;
+ box.querySelector('#afCrewOpen').onclick=()=>{const id=player?.config?.id||document.getElementById('vehicle')?.value||progression.lineup?.[0],c=afCareer(id),name=configs[id]?.name||id;alert(name+' CREW CAREER\nLevel '+c.level+'\nXP '+c.xp+'\nBattles '+c.battles+'\nKnockouts '+c.kos+'\nAssists '+c.assists)};
+}
+const _afCreateWorldV26=createWorld;createWorld=function(){_afCreateWorldV26();afReplay.frames=[];afReplay.index=0;afSetWeather();};
+const _afUpdateV26=update;update=function(dt){
+ _afUpdateV26(dt);
+ if(!game.active||!player)return;
+ afRecordReplay(dt);afAddTrackMarks();afWeatherTick(dt);
+ // Subtle suspension response is visual only; the existing movement model remains authoritative.
+ const p=player,root=p.model?.root;if(root&&!p.config?.helicopter){
+  const targetPitch=clamp((p.speed||0)*.0025,-.055,.055),targetRoll=clamp(((keys.left?1:0)-(keys.right?1:0))*.035,-.035,.035);
+  root.rotation.x+=(targetPitch-root.rotation.x)*Math.min(1,dt*3);
+  root.rotation.z+=(targetRoll-root.rotation.z)*Math.min(1,dt*3);
+ }
+};
+const _afStartV26=start;start=function(){_afStartV26();afReplay.frames=[];afReplay.index=0;afInstallFieldTools();};
+const _afEndMissionV26=endMission;endMission=function(win){afCareerAward(!!win);_afEndMissionV26(win);};
+addEventListener('DOMContentLoaded',afInstallFieldTools);
+setTimeout(afInstallFieldTools,1200);
+
 })();
 } catch (startupError) {
   const overlay = document.getElementById('overlay');

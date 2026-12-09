@@ -214,6 +214,45 @@ britain:{label:'GREAT BRITAIN',tanks:[['uk_cromwell','Cromwell I','I',300,'mediu
 ['uk_achilles','Achilles','II',1800,'medium',28,105,2.9,1.0,0x6c7650,'TANK DESTROYER'],
 ['uk_conway','FV4004 Conway','III',4400,'heavy',24,155,3.6,1.32,0x6c7650,'TANK DESTROYER'],['uk_challenger2','Challenger 2','VII',10500,'heavy',40,185,2.5,1.68,0x6c7650],['uk_challenger2e','Challenger 2E','VIII',14000,'heavy',42,195,2.4,1.72,0x6c7650],['uk_blacknight','Challenger 2 Black Night','IX',17500,'heavy',40,205,2.35,1.78,0x6c7650],['uk_warrior','Warrior','IV',5400,'light',42,105,2.35,1.02,0x6c7650,'LIGHT'],['uk_scimitar2','Scimitar 2','V',7900,'light',48,92,2.0,.9,0x6c7650,'LIGHT'],['uk_ajax','Ajax','VI',11200,'light',48,125,2.2,1.12,0x6c7650,'LIGHT'],['uk_swingfire','Swingfire','IV',5200,'medium',35,112,3.0,1.05,0x6c7650,'TANK DESTROYER'],['uk_striker','FV102 Striker','V',8100,'light',42,95,2.8,.9,0x6c7650,'TANK DESTROYER'],['uk_tortoise','Tortoise','VI',11500,'heavy',16,195,4.1,1.62,0x6c7650,'TANK DESTROYER'],['uk_challenger2tes','Challenger 2 TES','X',20500,'heavy',43,205,2.45,1.75,0x6c7650],['uk_challenger3','Challenger 3','XI',24500,'heavy',46,215,2.4,1.78,0x6c7650],['uk_vickers7','Vickers Mk.7','XII',29000,'heavy',47,220,2.35,1.75,0x6c7650],['uk_fox','FV721 Fox','VII',13800,'light',49,105,1.95,.84,0x6c7650,'LIGHT'],['uk_spartan','FV103 Spartan','VIII',17200,'light',47,100,2.1,.9,0x6c7650,'LIGHT'],['uk_boxer','Boxer MIV','IX',21200,'light',50,125,2.3,1.08,0x6c7650,'LIGHT'],['uk_fv4005','FV4005 Stage II','VII',14000,'heavy',15,200,3.8,1.55,0x6c7650,'TANK DESTROYER'],['uk_at15','AT 15','VIII',17500,'heavy',14,190,4.0,1.55,0x6c7650,'TANK DESTROYER'],['uk_fv217','FV217 Badger','IX',21500,'heavy',17,195,3.7,1.52,0x6c7650,'TANK DESTROYER'],['uk_skink','Skink','III',2800,'light',35,82,1.0,.7,0x6c7650,'SPAA'],['uk_crusader_aa','Crusader AA Mk II','IV',4500,'light',38,78,1.05,.72,0x6c7650,'SPAA'],['uk_falcon','Falcon','V',7200,'light',45,84,.9,.78,0x6c7650,'SPAA'],['uk_marksman','Chieftain Marksman','VI',10800,'light',42,96,.82,.88,0x6c7650,'SPAA'],['uk_lynx','Lynx AH.7','III',3800,'light',235,72,1.0,.34,0x6c7650,'HELICOPTER'],['uk_apache','Apache AH1','IV',8200,'light',265,95,.9,.42,0x6c7650,'HELICOPTER'],['uk_wildcat','Wildcat AH1','V',13800,'light',255,88,.92,.4,0x6c7650,'HELICOPTER'],['uk_gazelle','Gazelle AH1','VI',18800,'light',260,68,1.0,.3,0x6c7650,'HELICOPTER'],['uk_wah64','WAH-64 Apache','VII',26500,'light',270,108,.82,.48,0x6c7650,'HELICOPTER'],['uk_scout','Scout AH1','VIII',33500,'light',220,72,1.0,.32,0x6c7650,'HELICOPTER']]}
 };
+// WWI vehicle expansion. The game currently has four playable nations;
+// prototypes and paper projects are explicitly labeled rather than presented as service tanks.
+countries.usa.tanks.push(
+ ['usa_m1917','M1917 Light Tank','I',180,'light',8,42,2.9,.34,0x777d62,'LIGHT'],
+ ['usa_holt_gas_electric','Holt Gas-Electric Tank (Prototype)','I',220,'medium',5,55,3.6,.42,0x777d62,'TANK DESTROYER'],
+ ['usa_skeleton_tank','Skeleton Tank (Prototype)','I',260,'light',10,36,3.4,.22,0x777d62,'LIGHT'],
+ ['usa_steam_tank','Steam Tank (Prototype)','I',260,'heavy',5,62,4.0,.48,0x777d62,'TANK DESTROYER'],
+ ['usa_mk_viii_liberty','Mark VIII Liberty (US-built)','II',420,'heavy',7,88,3.8,.62,0x777d62,'HEAVY']
+);
+countries.germany.tanks.push(
+ ['ger_a7v','A7V Sturmpanzerwagen','I',220,'heavy',6,92,4.0,.68,0x77745a,'HEAVY'],
+ ['ger_a7v_early','A7V (Early Production)','I',200,'heavy',6,86,4.1,.64,0x77745a,'HEAVY'],
+ ['ger_lk1','LK I (Prototype)','I',180,'light',9,44,3.0,.3,0x77745a,'LIGHT'],
+ ['ger_lk2','LK II','I',240,'light',10,48,2.9,.34,0x77745a,'LIGHT'],
+ ['ger_a7vu','A7V-U (Prototype)','II',360,'heavy',5,100,4.2,.74,0x77745a,'HEAVY'],
+ ['ger_kwagen','K-Wagen (Unfinished Super-Heavy Project)','II',520,'heavy',2,150,5.2,.82,0x77745a,'HEAVY'],
+ ['ger_oberschlesien','Oberschlesien (Prototype Project)','I',280,'light',12,52,3.2,.36,0x77745a,'LIGHT']
+);
+countries.britain.tanks.push(
+ ['uk_little_willie','Little Willie (Prototype)','I',160,'heavy',3,54,4.2,.42,0x6c7650,'HEAVY'],
+ ['uk_mark_i_male','Mark I Male','I',190,'heavy',4,78,4.1,.56,0x6c7650,'HEAVY'],
+ ['uk_mark_i_female','Mark I Female','I',190,'heavy',4,72,4.3,.56,0x6c7650,'HEAVY'],
+ ['uk_mark_ii','Mark II','I',220,'heavy',4,74,4.2,.55,0x6c7650,'HEAVY'],
+ ['uk_mark_iii','Mark III','I',240,'heavy',4,76,4.2,.56,0x6c7650,'HEAVY'],
+ ['uk_mark_iv','Mark IV','I',270,'heavy',5,82,4.0,.6,0x6c7650,'HEAVY'],
+ ['uk_mark_v','Mark V','I',320,'heavy',7,92,3.8,.64,0x6c7650,'HEAVY'],
+ ['uk_mark_v_star','Mark V* (Extended)','II',390,'heavy',6,98,4.0,.66,0x6c7650,'HEAVY'],
+ ['uk_mark_v_starstar','Mark V** (Extended)','II',430,'heavy',6,102,3.9,.68,0x6c7650,'HEAVY'],
+ ['uk_whippet','Medium Mark A Whippet','I',250,'light',13,58,2.8,.34,0x6c7650,'LIGHT'],
+ ['uk_medium_b','Medium Mark B','I',280,'light',11,64,3.0,.38,0x6c7650,'LIGHT'],
+ ['uk_medium_c','Medium Mark C Hornet','II',360,'light',14,70,2.7,.4,0x6c7650,'LIGHT'],
+ ['uk_mark_viii_liberty','Mark VIII International (Liberty)','II',480,'heavy',7,90,3.8,.62,0x6c7650,'HEAVY']
+);
+countries.russia.tanks.push(
+ ['rus_vezdekhod','Vezdekhod (Prototype)','I',180,'light',8,38,3.5,.22,0x596d4c,'LIGHT'],
+ ['rus_tsar_tank','Tsar Tank / Lebedenko (Prototype)','I',240,'heavy',3,58,4.4,.3,0x596d4c,'HEAVY'],
+ ['rus_mendeleev_tank','Mendeleev Tank (Unbuilt Design)','I',260,'heavy',2,72,4.8,.52,0x596d4c,'HEAVY']
+);
+ 
 // AF14 full ground-vehicle progression: double base RP costs, then build named
 // model-designation chains. Every next model is gated by research of its
 // immediate predecessor (purchase is not required).
@@ -245,6 +284,18 @@ const modelSeries={
   uk_chieftain:{models:[['Chieftain Mk 5','improved engine and late production details',1.035],['Chieftain Mk 10','Stillbrew armor package',1.06],['Chieftain Mk 11','thermal sight modernization',1.075]]},
   uk_challenger:{models:[['Challenger 1 Mk 2','improved protection and equipment configuration',1.035],['Challenger 1 Mk 3','enhanced armor and late-service configuration',1.06]]}
 };
+// Historically grounded WWI family variations. Uncertain or unbuilt designs
+// remain clearly marked as prototypes/concepts in their vehicle names.
+Object.assign(modelSeries,{
+ usa_m1917:{models:[['M1917 (Late Production)','later production configuration',1.02]]},
+ ger_a7v:{models:[['A7V (Late Production)','late-production configuration',1.025]]},
+ ger_lk2:{models:[['LK II (Late Configuration)','planned late configuration',1.02]]},
+ uk_mark_iv:{models:[['Mark IV (Male)','male armament configuration',1.02],['Mark IV (Female)','female armament configuration',1.02]]},
+ uk_mark_v:{models:[['Mark V (Male)','male armament configuration',1.02],['Mark V (Female)','female armament configuration',1.02]]},
+ uk_whippet:{models:[['Medium Mark A Whippet (Late)','late production configuration',1.02]]},
+ uk_medium_b:{models:[['Medium Mark B (Late)','late production configuration',1.02]]},
+ uk_medium_c:{models:[['Medium Mark C Hornet (Late)','late production configuration',1.02]]}
+});
 // Give every remaining ground vehicle its own sequential model line as well.
 // Historically documented families above keep their real designations; where
 // a vehicle has no well-established family of named variants, these are clearly

@@ -765,6 +765,95 @@ function makeTank(kind='medium',color=0x687455,vehicleId='generic'){
   const turret=new THREE.Group();root.add(turret);const gunPivot=new THREE.Group();turret.add(gunPivot);cyl(gunPivot,.07,.08,1.25,steel,0,-.35,1.0,'z',10);
   root.userData.vehicleVisuals={aircraft:true,detailLevel:'high'};return {root,hull:fuselage,turret,gunPivot,rotor,tailRotor,kind,vehicleId,helicopter:true};
  }
+ // Historically distinct WWI silhouettes. These early vehicles used very different
+ // construction from later turreted tanks, so give them dedicated geometry.
+ const ww1=/(mark [ivx]|little willie|whippet|medium mark|hornet|a7v|lk i|lk ii|kwagen|k-wagen|oberschlesien|m1917|holt gas|skeleton tank|steam tank|mark viii|vezdekhod|tsar tank|leb edenko|mendeleev)/i.test(nm);
+ if(ww1){
+   const oldSteel=mat(0x343a34,.94,.18),trackMat=mat(0x252a26,.98,.08),trackEdge=mat(0x54594f,.86,.2),wood=mat(0x514a37,.98,.02);
+   const ww1Group=new THREE.Group();root.add(ww1Group);
+   const isBritish=/mark [ivx]|little willie|whippet|medium mark|hornet|mark viii/i.test(nm);
+   const isA7V=/a7v|oberschlesien|kwagen|k-wagen/i.test(nm);
+   const isM1917=/m1917/i.test(nm);
+   const isPrototype=/holt gas|skeleton|steam tank|vezdekhod|tsar tank|leb edenko|mendeleev/i.test(nm);
+   const long=isBritish?7.7:(isA7V?6.6:(isM1917?4.25:5.5)), wide=isBritish?3.25:(isA7V?3.05:2.25), tall=isBritish?1.55:(isA7V?1.95:1.35);
+   // Track belts are long rhomboid plates on British landships, conventional
+   // looped runs on the A7V and compact tracks on the M1917 family.
+   const makeTrackLoop=(side)=>{
+     const x=side*(wide*.5+.16),top=tall*.64,bottom=.27,front=long*.48,rear=-long*.48;
+     const shape=new THREE.Shape();shape.moveTo(rear,bottom);shape.lineTo(front,bottom);shape.lineTo(front-.34,top);shape.lineTo(rear+.34,top);shape.closePath();
+     const geo=new THREE.ExtrudeGeometry(shape,{depth:.16,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.035,bevelThickness:.035});
+     geo.rotateY(Math.PI/2);geo.translate(x-.08,0,0);
+     const mesh=new THREE.Mesh(geo,trackMat);mesh.castShadow=true;mesh.receiveShadow=true;ww1Group.add(mesh);
+     for(let j=0;j<26;j++){const z=rear+.18+j*(long-.36)/25;add(ww1Group,.19,.09,.13,trackEdge,x,.32,z);}
+     const wheelN=isBritish?9:7;
+     for(let j=0;j<wheelN;j++){const z=rear+.48+j*(long-.96)/(wheelN-1),rad=isBritish?.29:.25;cyl(ww1Group,rad,rad,.19,rubber,x+side*.09,.65,z,'x',14);cyl(ww1Group,rad*.42,rad*.42,.205,steel,x+side*.1,.65,z,'x',10);}
+   };
+   makeTrackLoop(-1);makeTrackLoop(1);
+   if(isBritish){
+     // Rhomboid hull with the characteristic climbing track profile.
+     addRounded(ww1Group,wide*.76,tall*.72,long*.72,bodyMat,0,1.12,0);
+     const sidePanel=addRounded(ww1Group,.16,tall*.62,long*.83,bodyMat,0,1.05,0);
+     sidePanel.scale.set(1,1,1);
+     for(const side of [-1,1]){
+       // Male/female sponsons are represented as historically distinctive side boxes.
+       addRounded(ww1Group,1.05,.86,1.75,bodyMat,side*(wide*.42),1.18,.08,0,0,side*.02);
+       for(let k=0;k<3;k++)add(ww1Group,.18,.18,.22,steel,side*(wide*.42),1.25,.25+k*.42);
+     }
+     addRounded(ww1Group,wide*.64,.48,long*.34,bodyMat,0,1.55,-.05);
+     add(ww1Group,wide*.5,.16,long*.25,edge,0,1.86,-.08);
+     // Mark V's rear steering tail and Whippet's compact two-man superstructure.
+     if(/whippet|medium mark a/.test(nm)){addRounded(ww1Group,1.45,.78,1.55,bodyMat,0,1.62,-.1);add(ww1Group,.22,.22,.22,steel,0,2.05,.35);}
+     else {add(ww1Group,.65,.35,.7,bodyMat,0,1.95,-.1);if(/mark v/.test(nm)){add(ww1Group,.32,.22,1.35,steel,0,.7,-long*.58);cyl(ww1Group,.22,.22,.22,steel,0,.7,-long*.62,'x',12);}}
+   }else if(isA7V){
+     // A7V: tall, slab-sided armoured box with a raised forward fighting cabin.
+     addRounded(ww1Group,wide*.88,tall*.78,long*.82,bodyMat,0,1.22,-.05);
+     addRounded(ww1Group,wide*.82,.78,long*.56,turretMat,0,1.92,.12);
+     add(ww1Group,wide*.78,.13,long*.54,edge,0,2.34,.12);
+     for(const side of [-1,1]){
+       add(ww1Group,.12,.82,long*.66,dark,side*(wide*.46),1.28,-.08);
+       for(let k=0;k<4;k++){add(ww1Group,.22,.18,.22,steel,side*(wide*.49),1.6,-.95+k*.62);add(ww1Group,.16,.16,.08,dark,side*(wide*.51),1.6,-.95+k*.62);}
+       add(ww1Group,.28,.25,.36,bodyMat,side*(wide*.28),2.35,-.55);
+     }
+     add(ww1Group,.3,.28,.38,bodyMat,0,2.48,-.42);
+     for(let side of [-1,1])add(ww1Group,.08,.14,.55,steel,side*.72,2.48,.45,0,0,side*.15);
+   }else if(isM1917){
+     // M1917: compact Renault FT-derived layout with a small central turret.
+     addRounded(ww1Group,2.0,.82,3.55,bodyMat,0,1.0,-.05);
+     addRounded(ww1Group,1.65,.38,1.15,bodyMat,0,1.48,.78,-.12);
+     const miniTurret=new THREE.Group();miniTurret.position.set(0,1.72,-.25);ww1Group.add(miniTurret);
+     const dome=new THREE.Mesh(new THREE.CylinderGeometry(.57,.66,.62,8),turretMat);dome.position.y=.25;miniTurret.add(dome);
+     const roof=new THREE.Mesh(new THREE.CylinderGeometry(.52,.58,.1,8),turretMat);roof.position.y=.61;miniTurret.add(roof);
+     cyl(miniTurret,.07,.08,.95,steel,0,.25,.68,'z',10);
+     for(const side of [-1,1])add(ww1Group,.12,.42,2.75,bodyMat,side*1.08,.95,-.05);
+     root.userData.ww1Turret=miniTurret;
+   }else{
+     // Experimental early designs retain visibly unusual proportions and exposed framing.
+     addRounded(ww1Group,wide*.78,tall*.55,long*.72,bodyMat,0,1.05,0);
+     if(/skeleton/.test(nm)){
+       for(const side of [-1,1])for(let j=0;j<4;j++)add(ww1Group,.1,.12,.12,steel,side*wide*.4,.8,-1.2+j*.8);
+       add(ww1Group,.12,1.1,.12,steel,0,1.45,0);
+     }else if(/tsar|leb edenko/.test(nm)){
+       for(const side of [-1,1]){cyl(ww1Group,1.45,1.45,.22,steel,side*2.0,1.0,0,'x',20);cyl(ww1Group,.72,.72,.22,steel,side*2.0,1.0,0,'x',16);}
+       add(ww1Group,.72,.6,1.2,bodyMat,0,1.95,-.05);
+     }else if(/vezdekhod/.test(nm)){
+       addRounded(ww1Group,1.35,.65,1.4,bodyMat,0,1.55,-.05);
+       cyl(ww1Group,.7,.7,.16,steel,0,1.0,1.65,'x',16);
+     }else{
+       addRounded(ww1Group,wide*.6,.7,long*.42,turretMat,0,1.55,0);
+       for(let side of [-1,1])add(ww1Group,.09,.08,long*.58,steel,side*wide*.42,.5,0);
+     }
+   }
+   // Period details: riveted plate edges, simple vision slots, lamps, exhausts,
+   // lifting eyes and exposed access panels, without modern equipment.
+   for(let side of [-1,1]){
+     for(let j=0;j<10;j++)cyl(ww1Group,.035,.035,.035,steel,side*(wide*.46),1.08,-long*.39+j*long*.078,'x',7);
+     add(ww1Group,.22,.15,.16,lampMat,side*wide*.32,1.45,long*.42);
+     add(ww1Group,.14,.12,.3,dark,side*wide*.34,1.05,-long*.44);
+   }
+   add(ww1Group,wide*.35,.16,.42,dark,0,1.62,-long*.39);
+   root.userData.vehicleVisuals={tracked:true,detailLevel:'ww1-historical',silhouette:isBritish?'rhomboid':isA7V?'box-casemate':isM1917?'renault-ft-derived':'prototype'};
+   return {root,hull:ww1Group,turret:root.userData.ww1Turret||ww1Group,gunPivot:null,barrelLength:0,kind,width:wide,length:long,vehicleId,ww1:true};
+ }
  // Distinct hull architecture: low sloped Soviet glacis, angular Western hulls, compact light vehicles.
  addRounded(hull,width,heavy?1.35:1.15,length,bodyMat,0,1.15,0);
  // Sloped, chamfered glacis plate: the angle varies by broad vehicle design family.

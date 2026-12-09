@@ -2137,6 +2137,70 @@ start=function(){
  [...allies,...enemies].forEach((v,i)=>{v.afDoctrine=doctrines[(i+(v.id||0))%doctrines.length]});
 };
 
+
+// Apply the same damaged-module and knocked-out-crew penalties to AI tanks.
+// The core damage resolver already damages their module and crew records;
+// this layer makes those records affect AI movement, aiming and firing too.
+function afEnemyDebuffs(v){
+ if(!v||v===player||!v.crewSeats||!v.modules)return {mobility:1,turn:1,aim:1,reload:1};
+ const module=id=>v.modules.find(m=>m.id===id)?.hp??100;
+ const crew=role=>!!crewRole(v,role);
+ const engine=module('engine'),trans=module('transmission'),left=module('leftTrack'),right=module('rightTrack'),susp=module('suspension'),ring=module('turretRing'),optics=module('optics'),range=module('rangefinder'),barrel=module('gunBarrel');
+ const driver=crew('driver'),gunner=crew('gunner'),loader=crew('loader');
+ const mobility=(driver?1:0)*(.35+.65*engine/100)*(.45+.55*trans/100)*(.58+.42*Math.min(left,right)/100)*(.65+.35*susp/100);
+ const turn=(.35+.65*Math.min(left,right)/100)*(.5+.5*ring/100);
+ const aim=(gunner?1:0)*(.35+.65*ring/100)*(.65+.35*optics/100)*(.7+.3*range/100);
+ const reload=(loader?1.0:1.65)*(gunner?1:1.8)*(1+.7*(1-barrel/100));
+ return {mobility:clamp(mobility,0,1),turn:clamp(turn,.12,1),aim:clamp(aim,0,1),reload:clamp(reload,1,4),engine,trans,left,right,susp,ring,optics,range,barrel,driver,gunner,loader};
+}
+const _afEnemyPhysicsV27=advanceGroundVehiclePhysics;
+advanceGroundVehiclePhysics=function(v,targetSpeed,dt){
+ if(v&&v!==player&&v.crewSeats&&v.modules){
+  const d=afEnemyDebuffs(v);
+  targetSpeed*=d.mobility;
+  _afEnemyPhysicsV27(v,targetSpeed,dt);
+  if(!d.driver)v.speed=0;
+  return;
+ }
+ _afEnemyPhysicsV27(v,targetSpeed,dt);
+};
+const _afEnemyTurretV27=traverseTurret;
+traverseTurret=function(v,targetWorld,dt,maxRate=.52){
+ if(v&&v!==player&&v.crewSeats&&v.modules){
+  const d=afEnemyDebuffs(v);
+  if(!d.gunner)return Math.PI;
+  return _afEnemyTurretV27(v,targetWorld,dt,maxRate*d.aim*d.turn);
+ }
+ return _afEnemyTurretV27(v,targetWorld,dt,maxRate);
+};
+const _afEnemySightV27=enemyCanSeePlayer;
+enemyCanSeePlayer=function(e,p){
+ if(e&&e.crewSeats&&e.modules){
+  const d=afEnemyDebuffs(e);
+  if(!d.gunner||d.optics<12)return false;
+  const distance=Math.hypot(e.x-p.x,e.z-p.z);
+  if(d.optics<35&&distance>230)return false;
+  if(d.optics<60&&distance>330)return false;
+ }
+ return _afEnemySightV27(e,p);
+};
+// Enemy reload clocks are slowed by missing loader/gunner and damaged gun systems.
+const _afUpdateEnemyDebuffsV27=update;
+update=function(dt){
+ if(game.active&&Array.isArray(enemies)){
+  for(const e of enemies){if(!e.alive||!e.crewSeats||!e.modules)continue;
+   const d=afEnemyDebuffs(e);
+   // Core update subtracts dt; adding the lost fraction makes its net countdown dt/d.reload.
+   const scale=1/Math.max(1,d.reload);
+   e.reload+=dt*(1-scale);
+   if(d.barrel<100)e.afBarrelPenalty=.65+.35*d.barrel/100;
+   if(d.range<50)e.afRangePenalty=.75;
+   else e.afRangePenalty=1;
+  }
+ }
+ _afUpdateEnemyDebuffsV27(dt);
+};
+
 })();
 } catch (startupError) {
   const overlay = document.getElementById('overlay');

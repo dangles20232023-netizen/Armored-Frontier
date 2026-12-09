@@ -138,20 +138,23 @@ async function emailAction(mode){
  }catch(err){console.error('Email account error:',err);accountMessage(err.message||'Could not complete sign-in.')}
  finally{buttons.forEach(b=>b.disabled=false)}
 }
-document.getElementById('adminTestLoginBtn').addEventListener('click',async()=>{
+document.getElementById('adminTestLoginBtn').addEventListener('click',()=>{
  const username=document.getElementById('accountUsername').value.trim();
  const password=document.getElementById('accountPass').value;
  if(username!=='000'||password!=='0000'){accountMessage('Admin test login rejected. Check the username and password.');return}
  const buttons=['adminTestLoginBtn','guestSignInBtn','signInBtn','createAccountBtn','googleSignInBtn'].map(id=>document.getElementById(id)).filter(Boolean);
- buttons.forEach(b=>b.disabled=true);accountMessage('Opening admin test account…');
+ buttons.forEach(b=>b.disabled=true);accountMessage('Opening local admin test account…');
  try{
-  const {data,error}=await afSupabase.auth.signInAnonymously();
-  if(error)throw error;
-  if(!data.session)throw new Error('No admin test session was returned. Please try again.');
-  try{localStorage.setItem('af_admin_test_user',data.session.user.id)}catch(e){}
-  await loadCloudAccount(data.session);
-  window.isAdminAccount=true;
+  // The hardcoded test admin is deliberately local-only: it must not require
+  // an email, a Supabase anonymous-auth setting, or any backend account.
+  const adminUser={id:'local-admin-test-000',email:null,user_metadata:{username:'000'}};
+  let saved='{}';try{saved=localStorage.getItem('af_progress')||'{}'}catch(e){}
+  activateAccountInCurrentPage(saved,adminUser);
+  window.afCloudReady=false;window.afCloudUserId=null;
+  window.isAdminAccount=true;window.afMemeAccess=true;
+  try{localStorage.setItem('af_admin_test_user',adminUser.id);localStorage.setItem('af_active_account','local-admin-test')}catch(e){}
   if(typeof grantAdminEntitlements==='function')grantAdminEntitlements(true);
+  if(typeof saveProgress==='function')saveProgress();
   if(typeof refreshGarage==='function')refreshGarage();
   if(typeof renderCareer==='function')renderCareer();
   if(typeof renderCosmeticShop==='function')renderCosmeticShop();

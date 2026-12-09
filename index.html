@@ -2372,6 +2372,90 @@ const _afDrawMap29=drawMap;
 drawMap=function(){_afDrawMap29();if(!afV29.ping||game.time>afV29.ping.until)return;const c=mctx,w=mapCanvas.width,h=mapCanvas.height,f=w/(game.map*2),x=w/2+afV29.ping.x*f,y=h/2+afV29.ping.z*f;c.save();c.strokeStyle='#69c4ff';c.lineWidth=2;c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(x-11,y);c.lineTo(x+11,y);c.moveTo(x,y-11);c.lineTo(x,y+11);c.stroke();c.restore()};
 document.addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!game.paused)afTacticalPing29()});
 
+// v30: player hub, account upgrade, challenges, achievements, squad orders,
+// training access, vehicle comparison and richer battle debrief.
+const afV30={lastReport:null,missionDay:'',daily:[],weekly:[],claimed:{},achievements:{}};
+function afV30Esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function afV30Date(){return new Date().toISOString().slice(0,10)}
+function afV30Level(){const st=progression.stats||{},xp=(st.battles||0)*90+(st.kills||0)*25+(st.hits||0)*5+Math.floor((st.score||0)/20);return {xp,level:Math.max(1,Math.floor(Math.sqrt(xp/120))+1,next:Math.pow(Math.floor(Math.sqrt(xp/120))+1,2)*120}} 
+function afV30InitMissions(){
+ const day=afV30Date();if(afV30.missionDay===day&&afV30.daily.length)return;
+ afV30.missionDay=day;const seed=Number(day.replace(/-/g,''))||1;
+ const all=[{id:'battle',name:'FIELD DEPLOYMENT',desc:'Complete 1 battle',goal:1,field:'battles',reward:180},{id:'kills',name:'FRONTLINE HUNTER',desc:'Earn 3 knockouts',goal:3,field:'kills',reward:220},{id:'hits',name:'ACCURATE FIRE',desc:'Land 12 hits',goal:12,field:'hits',reward:160},{id:'score',name:'TEAM CONTRIBUTOR',desc:'Earn 900 score',goal:900,field:'score',reward:200},{id:'drive',name:'MOBILITY PATROL',desc:'Complete 2 battles',goal:2,field:'battles',reward:240}];
+ afV30.daily=[all[seed%all.length],all[(seed+2)%all.length],all[(seed+3)%all.length]].map(x=>({...x,progress:0,claimed:false}));
+ afV30.weekly=[{id:'weekbattle',name:'WEEKLY VETERAN',desc:'Complete 8 battles',goal:8,field:'battles',reward:800,progress:0,claimed:false},{id:'weekkills',name:'ACE HUNTER',desc:'Earn 25 knockouts',goal:25,field:'kills',reward:900,progress:0,claimed:false}];
+}
+function afV30UpdateMissions(){
+ afV30InitMissions();const st=progression.stats||{};
+ [...afV30.daily,...afV30.weekly].forEach(m=>{m.progress=Math.min(m.goal,Number(st[m.field]||0));});
+}
+function afV30Claim(id){
+ afV30UpdateMissions();const m=[...afV30.daily,...afV30.weekly].find(x=>x.id===id);if(!m||m.claimed||m.progress<m.goal)return;
+ m.claimed=true;progression.coins=(progression.coins||0)+m.reward;saveProgress();toast('MISSION REWARD · +'+m.reward+' COINS');afV30MissionPanel();
+}
+function afV30MissionPanel(){
+ afV30UpdateMissions();const rows=[['DAILY OPERATIONS',afV30.daily],['WEEKLY OPERATIONS',afV30.weekly]].map(([h,arr])=>'<h3 style="color:#d5e5ad">'+h+'</h3>'+arr.map(m=>'<div style="padding:9px;margin:7px 0;background:#10170f;border:1px solid #53634a;border-radius:5px"><b>'+m.name+'</b><p style="margin:4px 0;color:#aeb9a3">'+m.desc+' · '+m.progress+'/'+m.goal+'</p><div style="height:6px;background:#293626"><i style="display:block;height:6px;width:'+Math.round(m.progress/m.goal*100)+'%;background:#b4c879"></i></div><button data-afclaim="'+m.id+'" '+(m.progress<m.goal||m.claimed?'disabled':'')+' style="margin-top:7px">'+(m.claimed?'CLAIMED':'CLAIM · '+m.reward+' COINS')+'</button></div>').join('')).join('');
+ afPanel28('DAILY & WEEKLY OPERATIONS',rows);document.querySelectorAll('[data-afclaim]').forEach(b=>b.onclick=()=>afV30Claim(b.dataset.afclaim));
+}
+function afV30Achievements(){
+ const st=progression.stats||{},defs=[['first_battle','FIRST DEPLOYMENT','Complete your first battle',st.battles>=1],['veteran_10','VETERAN','Complete 10 battles',st.battles>=10],['tank_ace','TANK ACE','Earn 25 knockouts',st.kills>=25],['sharpshooter','SHARPSHOOTER','Land 100 hits',st.hits>=100],['collector','COLLECTOR','Unlock 12 vehicles',(progression.vehicles||[]).length>=12],['campaigner','CAMPAIGNER','Complete 50 battles',st.battles>=50]];
+ let unlocked=0;const html=defs.map(([id,n,d,ok])=>{if(ok)unlocked++;return '<div style="padding:9px;background:#10170f;border:1px solid '+(ok?'#a6bd79':'#53634a')+';border-radius:5px;opacity:'+(ok?1:.62)+'"><b>'+ (ok?'🏅 ':'🔒 ')+n+'</b><p style="margin:4px 0;color:#aeb9a3">'+d+'</p><small>'+(ok?'UNLOCKED':'NOT YET EARNED')+'</small></div>'}).join('');
+ afPanel28('ACHIEVEMENTS · '+unlocked+'/'+defs.length,'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">'+html+'</div>');
+}
+function afV30Profile(){
+ const st=progression.stats||{},lv=afV30Level(),user=window.afSupabase?.auth?.getUser;
+ const cloud=window.afCloudUserId?'CLOUD ACCOUNT':'LOCAL PROFILE';
+ const html='<div style="display:flex;gap:14px;align-items:center;padding:12px;background:#10170f;border:1px solid #53634a;border-radius:6px"><div style="width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#35452e;font-size:23px">★</div><div><b style="font-size:18px">'+afV30Esc(activeAccountName&&activeAccountName!=='cloud:'+window.afCloudUserId?activeAccountName:(window.afSupabase?.auth?.getSession?'PLAYER':'PLAYER'))+'</b><p style="margin:4px 0;color:#aeb9a3">'+cloud+' · LEVEL '+lv.level+'</p><small>'+lv.xp+' ACCOUNT XP</small></div></div><div style="height:8px;background:#10170f;margin:10px 0"><i style="display:block;height:8px;width:'+Math.min(100,lv.xp/lv.next*100)+'%;background:#b4c879"></i></div><div class="dossier-grid">'+[['BATTLES',st.battles||0],['VICTORIES',st.wins||0],['KNOCKOUTS',st.kills||0],['HITS',st.hits||0],['SCORE',st.score||0],['VEHICLES',(progression.vehicles||[]).length]].map(x=>'<div class="dossier-cell"><b>'+x[1]+'</b><small>'+x[0]+'</small></div>').join('')+'</div><p style="color:#aeb9a3">Favorite nation: '+afV30Esc((progression.nation||'USA').toUpperCase())+'</p><button id="afUpgradeGuest30" style="width:100%;margin-top:8px">LINK GUEST ACCOUNT TO EMAIL</button><small style="display:block;color:#aeb9a3;margin-top:7px">Linking uses your current guest account so its player ID and cloud save remain the same. Supabase may require email confirmation.</small>';
+ afPanel28('PLAYER PROFILE',html);
+ const b=document.getElementById('afUpgradeGuest30');if(b)b.onclick=afV30LinkGuest;
+}
+async function afV30LinkGuest(){
+ const email=prompt('Enter the email address to link to this guest account:');if(!email)return;
+ const username=prompt('Choose a username (3–24 characters):')||'';
+ const password=prompt('Choose a password (at least 8 characters):')||'';
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^[a-zA-Z0-9_ -]{3,24}$/.test(username)||password.length<8){toast('CHECK EMAIL, USERNAME AND PASSWORD');return}
+ try{const {data,error}=await afSupabase.auth.updateUser({email,password,data:{username}});if(error)throw error;toast(data.user?.identities?.length===0?'That email is already linked to another account.':'Account link submitted. Check your email if confirmation is required.');}
+ catch(e){console.error(e);toast(e.message||'Could not link this account')}
+}
+function afV30SquadPanel(){
+ const order=af.settings.allyOrder||'follow',opts=[['follow','FOLLOW ME'],['defend','DEFEND POSITION'],['attack','ENGAGE NEAREST'],['capture','CAPTURE OBJECTIVE']];
+ afPanel28('SQUAD COMMAND','<p>Give all surviving allied crews a shared order. Orders update their movement destinations during battle.</p><p>CURRENT ORDER: <b>'+order.toUpperCase()+'</b></p>'+opts.map(([id,n])=>'<button data-aforder30="'+id+'" style="margin:4px">'+n+'</button>').join('')+'<p style="color:#aeb9a3">The existing allied AI handles movement and combat; these commands change its current destination/order.</p>');
+ document.querySelectorAll('[data-aforder30]').forEach(b=>b.onclick=()=>{afSetOrder(b.dataset.aforder30);afApplyCommands();afV30SquadPanel()});
+}
+function afV30TrainingPanel(){
+ afPanel28('TRAINING GROUNDS','<p>Use the existing TEST ARMOR hangar tab to inspect vehicle protection and armor angles. Training battles use the regular battle simulation and currently still include enemy AI.</p><div style="display:grid;gap:8px"><button id="afGoArmor30">OPEN TEST ARMOR TAB</button><button id="afGoGarage30">RETURN TO VEHICLE GARAGE</button><button id="afReplayTraining30">OPEN LAST TACTICAL REPLAY</button></div><p style="color:#aeb9a3">Training access is a guided entry point, not a separate invulnerable sandbox yet.</p>');
+ document.getElementById('afGoArmor30').onclick=()=>{document.querySelector('[data-tab="armor"]')?.click();document.getElementById('afPanel28').style.display='none'};
+ document.getElementById('afGoGarage30').onclick=()=>{document.querySelector('[data-tab="garage"]')?.click();document.getElementById('afPanel28').style.display='none'};
+ document.getElementById('afReplayTraining30').onclick=()=>{document.getElementById('afPanel28').style.display='none';if(typeof afReplayPanel==='function')afReplayPanel();else toast('NO REPLAY RECORDED YET')};
+}
+function afV30Compare(){
+ const owned=(progression.vehicles||[]).filter(id=>configs[id]),opts=owned.map(id=>'<option value="'+id+'">'+afV30Esc(configs[id].name)+'</option>').join('');
+ afPanel28('VEHICLE COMPARISON','<p>Compare unlocked vehicles side by side.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select id="afCompareA30">'+opts+'</select><select id="afCompareB30">'+opts+'</select></div><div id="afCompareOut30" style="margin-top:12px"></div>');
+ const a=document.getElementById('afCompareA30'),b=document.getElementById('afCompareB30'),out=document.getElementById('afCompareOut30');if(!a||!b||!out)return;if(b.options.length>1)b.selectedIndex=1;
+ const draw=()=>{const x=configs[a.value],y=configs[b.value];out.innerHTML='<table style="width:100%;border-collapse:collapse"><tr><th>STAT</th><th>'+afV30Esc(x.name)+'</th><th>'+afV30Esc(y.name)+'</th></tr>'+[['Speed','speed'],['Armor','armor'],['Hit points','hp'],['Reload','reload']].map(([n,k])=>'<tr><td>'+n+'</td><td>'+x[k]+'</td><td>'+y[k]+'</td></tr>').join('')+'</table>'};a.onchange=b.onchange=draw;draw();
+}
+function afV30Report(win){
+ const g=game,st=progression.stats||{};afV30.lastReport={result:win?'VICTORY':'DEFEAT',kills:g.kills||0,hits:g.hits||0,shots:g.shots||0,score:g.score||0,sp:g.sp||0,time:g.time||0,assists:g.assists||0,vehicle:player?.config?.name||'Vehicle'};
+ const r=afV30.lastReport;
+ setTimeout(()=>{if(!document.getElementById('afReport30')){const b=document.createElement('button');b.id='afReport30';b.textContent='LAST BATTLE REPORT';b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:95;font-size:10px';b.onclick=()=>afV30ReportPanel();document.body.appendChild(b)}},350);
+}
+function afV30ReportPanel(){
+ const r=afV30.lastReport;if(!r){toast('NO BATTLE REPORT YET');return}
+ afPanel28('BATTLE DEBRIEF · '+r.result,'<p>'+afV30Esc(r.vehicle)+' · '+Math.floor(r.time/60)+'m '+Math.floor(r.time%60)+'s</p><div class="dossier-grid">'+[['KNOCKOUTS',r.kills],['HITS',r.hits],['SHOTS',r.shots],['ASSISTS',r.assists],['SCORE',r.score],['SP EARNED',r.sp]].map(x=>'<div class="dossier-cell"><b>'+x[1]+'</b><small>'+x[0]+'</small></div>').join('')+'</div><p style="color:#aeb9a3">Your battle history is also saved in the Career section.</p><button id="afReportReplay30">OPEN TACTICAL REPLAY</button>');
+ document.getElementById('afReportReplay30').onclick=()=>{document.getElementById('afPanel28').style.display='none';if(typeof afReplayPanel==='function')afReplayPanel()};
+}
+function afV30Install(){
+ if(document.getElementById('afHub30'))return;
+ const b=document.createElement('div');b.id='afHub30';b.style.cssText='position:fixed;right:12px;top:12px;z-index:105;display:flex;flex-wrap:wrap;gap:5px;max-width:190px';
+ b.innerHTML='<button data-afhub30="profile">PLAYER PROFILE</button><button data-afhub30="missions">DAILY MISSIONS</button><button data-afhub30="achievements">ACHIEVEMENTS</button><button data-afhub30="squad">SQUAD ORDERS</button><button data-afhub30="training">TRAINING</button><button data-afhub30="compare">COMPARE TANKS</button><button data-afhub30="replay">BATTLE REPLAY</button><button data-afhub30="collection">COLLECTION</button><button data-afhub30="camouflage">CUSTOMIZATION</button>';
+ document.body.appendChild(b);b.querySelectorAll('button').forEach(x=>{x.style.fontSize='9px';x.style.padding='7px 8px';x.onclick=()=>{const k=x.dataset.afhub30;if(k==='profile')afV30Profile();if(k==='missions')afV30MissionPanel();if(k==='achievements')afV30Achievements();if(k==='squad')afV30SquadPanel();if(k==='training')afV30TrainingPanel();if(k==='compare')afV30Compare();if(k==='replay'){if(typeof afReplayPanel==='function')afReplayPanel();else toast('NO REPLAY SYSTEM AVAILABLE')}if(k==='collection')afGallery28();if(k==='camouflage')afCamoPanel28()}});
+}
+const _afInstall30=afInstall28;afInstall28=function(){_afInstall30();afV30Install()};
+const _afStart30=start;start=function(){_afStart30();afV30InitMissions();afV30Install()};
+const _afEnd30=endMission;endMission=function(win){afV30Report(win);_afEnd30(win);afV30UpdateMissions();afV30Install()};
+document.addEventListener('DOMContentLoaded',()=>{afV30InitMissions();afV30Install()});setTimeout(()=>{afV30InitMissions();afV30Install()},2400);
+
+
 })();
 } catch (startupError) {
   const overlay = document.getElementById('overlay');

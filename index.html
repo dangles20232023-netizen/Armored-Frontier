@@ -2403,7 +2403,7 @@ document.addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!game.pau
 const afV30={lastReport:null,missionDay:'',daily:[],weekly:[],claimed:{},achievements:{}};
 function afV30Esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function afV30Date(){return new Date().toISOString().slice(0,10)}
-function afV30Level(){const st=progression.stats||{},xp=(st.battles||0)*90+(st.kills||0)*25+(st.hits||0)*5+Math.floor((st.score||0)/20);return {xp,level:Math.max(1,Math.floor(Math.sqrt(xp/120))+1,next:Math.pow(Math.floor(Math.sqrt(xp/120))+1,2)*120}} 
+function afV30Level(){const st=progression.stats||{},xp=(st.battles||0)*90+(st.kills||0)*25+(st.hits||0)*5+Math.floor((st.score||0)/20);return {xp,level:Math.max(1,Math.floor(Math.sqrt(xp/120))+1),next:Math.pow(Math.floor(Math.sqrt(xp/120))+1,2)*120}} 
 function afV30InitMissions(){
  const day=afV30Date(),st=progression.stats||{};progression.afV30Missions=progression.afV30Missions||{};
  const saved=progression.afV30Missions;

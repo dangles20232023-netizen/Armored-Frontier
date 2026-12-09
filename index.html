@@ -2117,6 +2117,26 @@ const _afEndMissionV26=endMission;endMission=function(win){afCareerAward(!!win);
 addEventListener('DOMContentLoaded',afInstallFieldTools);
 setTimeout(afInstallFieldTools,1200);
 
+
+// AI doctrine profiles: the same movement physics now receives different
+// tactical pacing for each allied and opposing vehicle.
+const _afGroundPhysicsV26=advanceGroundVehiclePhysics;
+advanceGroundVehiclePhysics=function(v,targetSpeed,dt){
+ const doctrine=v?.afDoctrine;
+ let speed=targetSpeed;
+ if(doctrine==='aggressive')speed*=1.12;
+ else if(doctrine==='cautious')speed*=.72;
+ else if(doctrine==='support')speed*=.86;
+ else if(doctrine==='flanker')speed*=1.04;
+ _afGroundPhysicsV26(v,speed,dt);
+};
+const _afStartDoctrineV26=start;
+start=function(){
+ _afStartDoctrineV26();
+ const doctrines=['aggressive','cautious','support','flanker'];
+ [...allies,...enemies].forEach((v,i)=>{v.afDoctrine=doctrines[(i+(v.id||0))%doctrines.length]});
+};
+
 })();
 } catch (startupError) {
   const overlay = document.getElementById('overlay');

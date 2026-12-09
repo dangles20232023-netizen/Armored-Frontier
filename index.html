@@ -2296,6 +2296,66 @@ const _afInstallCam28=afInstall28;
 afInstall28=function(){_afInstallCam28();const bar=document.getElementById('afTools28');if(bar&&!bar.querySelector('#afCamo28')){const b=document.createElement('button');b.id='afCamo28';b.textContent='CAMOUFLAGE';b.style.fontSize='10px';b.onclick=afCamoPanel28;bar.appendChild(b);const w=bar.querySelector('#afWalk28');if(w)w.onclick=afWalkaroundPanel28}};
 addEventListener('DOMContentLoaded',afInstall28);setTimeout(afInstall28,2200);
 
+
+// v29: weather fronts, rotating battle contracts, medals and tactical map marks.
+const afV29={weather:'clear',weatherClock:0,weatherGroup:null,weatherDrops:[],contract:null,ping:null,medals:[]};
+function afSetWeather29(kind){
+ afV29.weather=kind;const colors={clear:0x9eafb5,rain:0x75838b,fog:0x9aa5a4,snow:0xb8c7d1,dust:0xc5a77e};
+ if(scene){scene.background?.setHex(colors[kind]||colors.clear);if(scene.fog){scene.fog.color.setHex(colors[kind]||colors.clear);scene.fog.near=kind==='fog'?95:kind==='rain'?155:kind==='dust'?130:300;scene.fog.far=kind==='fog'?390:kind==='rain'?620:kind==='dust'?500:850}}
+ if(afV29.weatherGroup&&scene)scene.remove(afV29.weatherGroup);
+ afV29.weatherGroup=new THREE.Group();afV29.weatherDrops=[];
+ if(kind==='rain'||kind==='snow'||kind==='dust'){
+  const material=new THREE.MeshBasicMaterial({color:kind==='rain'?0xa9c8d8:kind==='snow'?0xf0f4f4:0xc9ad82,transparent:true,opacity:kind==='rain'?.55:.7});
+  for(let i=0;i<65;i++){const mesh=new THREE.Mesh(new THREE.SphereGeometry(kind==='rain'?.035:kind==='snow'?.075:.05,4,4),material);mesh.position.set((Math.random()-.5)*95,4+Math.random()*32,(Math.random()-.5)*95);afV29.weatherGroup.add(mesh);afV29.weatherDrops.push(mesh)}
+  scene.add(afV29.weatherGroup);
+ }
+ const el=document.getElementById('afWeather29');if(el)el.textContent='WEATHER · '+kind.toUpperCase();
+}
+function afWeatherTick29(dt){
+ if(!game.active||!scene)return;
+ afV29.weatherClock+=dt;
+ if(afV29.weatherClock>105){afV29.weatherClock=0;const list=['clear','rain','fog','snow','dust'];let next=list[(Math.random()*list.length)|0];if((document.getElementById('mapSelect')?.dataset.activeMap||'')==='desert'&&next==='snow')next='dust';if((document.getElementById('mapSelect')?.dataset.activeMap||'')==='snow'&&next==='dust')next='snow';afSetWeather29(next);toast('WEATHER FRONT · '+next.toUpperCase())}
+ if(afV29.weatherDrops.length&&player){for(const d of afV29.weatherDrops){d.position.x+=Math.sin(game.time*1.7)*dt*1.5;d.position.y-=dt*(afV29.weather==='rain'?19:afV29.weather==='snow'?3:5);d.position.z+=dt*(afV29.weather==='rain'?2:1);if(d.position.y<0){d.position.y=20+Math.random()*16;d.position.x=(Math.random()-.5)*95;d.position.z=(Math.random()-.5)*95}}afV29.weatherGroup.position.set(player.x,0,player.z)}
+}
+function afChooseContract29(){
+ const options=[{id:'hits',name:'MARKSMAN',desc:'Land 5 confirmed hits',goal:5},{id:'kills',name:'TANK HUNTER',desc:'Disable 2 enemy vehicles',goal:2},{id:'survive',name:'HOLD THE LINE',desc:'Survive for 90 seconds',goal:90},{id:'drive',name:'RECON PATROL',desc:'Travel 450 metres',goal:450}];
+ afV29.contract={...options[(Math.random()*options.length)|0],progress:0,paid:false};
+}
+function afContractTick29(dt){
+ const c=afV29.contract;if(!c||c.paid||!game.active||!player)return;
+ if(c.id==='survive')c.progress+=dt;
+ if(c.id==='drive'){const dx=player.x-(player.afLastContractX??player.x),dz=player.z-(player.afLastContractZ??player.z);c.progress+=Math.hypot(dx,dz);player.afLastContractX=player.x;player.afLastContractZ=player.z}
+ const el=document.getElementById('afContract29');if(el)el.textContent='CONTRACT · '+c.name+' · '+Math.floor(c.progress)+'/'+c.goal;
+ if(c.progress>=c.goal){c.paid=true;progression.coins+=220;awardTankRP(125,game.researchTarget);game.score+=250;game.sp+=100;saveProgress();toast('CONTRACT COMPLETE · +220 SC · +125 RP · +100 SP');afAddMedal29('CONTRACT COMPLETED')}
+}
+function afAddMedal29(name){
+ if(!game.active)return;afV29.medals.push({name,time:game.time||0});game.afMedals=(game.afMedals||[]);if(!game.afMedals.includes(name)){game.afMedals.push(name);game.score=(game.score||0)+100;toast('BATTLE MEDAL · '+name+' · +100 SCORE')}
+}
+function afTacticalPing29(){
+ if(!game.active||!player)return;const p=aimPoint();afV29.ping={x:p.x,z:p.z,until:game.time+18};const ring=new THREE.Mesh(new THREE.RingGeometry(5,6,24),new THREE.MeshBasicMaterial({color:0x69c4ff,side:THREE.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.set(p.x,groundHeight(p.x,p.z)+.18,p.z);scene.add(ring);afV29.ping.mesh=ring;toast('TACTICAL MARK PLACED · ALLIED CREWS NOTIFIED');
+}
+function afPingTick29(){if(afV29.ping&&game.time>afV29.ping.until){if(afV29.ping.mesh&&scene)scene.remove(afV29.ping.mesh);afV29.ping=null}}
+function afInstall29(){
+ if(document.getElementById('afTools29'))return;const bar=document.getElementById('afTools28');if(!bar)return;
+ const weather=document.createElement('div');weather.id='afWeather29';weather.style.cssText='font-size:9px;padding:7px;background:#172117;border:1px solid #82916e';weather.textContent='WEATHER · DYNAMIC';bar.appendChild(weather);
+ const contract=document.createElement('div');contract.id='afContract29';contract.style.cssText='font-size:9px;padding:7px;background:#172117;border:1px solid #82916e;max-width:175px;white-space:normal';contract.textContent='CONTRACT · DEPLOY TO RECEIVE';bar.appendChild(contract);
+ const ping=document.createElement('button');ping.id='afPing29';ping.textContent='TACTICAL MARK [P]';ping.style.fontSize='10px';ping.onclick=afTacticalPing29;bar.appendChild(ping);
+ const artillery=document.createElement('button');artillery.id='afArtillery29';artillery.textContent='ARTILLERY SUPPORT';artillery.style.fontSize='10px';artillery.onclick=callArtillery;bar.appendChild(artillery);
+}
+const _afCreateWorld29=createWorld;
+createWorld=function(){_afCreateWorld29();afV29.weatherClock=0;afSetWeather29('clear')};
+const _afStart29=start;
+start=function(){_afStart29();afChooseContract29();afInstall29();afV29.weatherClock=0;afSetWeather29('clear');const c=afV29.contract,el=document.getElementById('afContract29');if(el)el.textContent='CONTRACT · '+c.name+' · '+c.desc;player.afLastContractX=player.x;player.afLastContractZ=player.z;game.afMedals=[]};
+const _afUpdate29=update;
+update=function(dt){
+ _afUpdate29(dt);if(!game.active)return;afWeatherTick29(dt);afContractTick29(dt);afPingTick29();
+ const c=afV29.contract;if(c&&!c.paid){if(c.id==='hits')c.progress=game.hits||0;if(c.id==='kills')c.progress=game.kills||0;if(c.progress>=c.goal)afContractTick29(0)}
+ if(game.kills>=5)afAddMedal29('ACE CREW');if((game.hits||0)>=10)afAddMedal29('SHARPSHOOTER');if(game.time>=180)afAddMedal29('VETERAN CREW');
+};
+const _afDrawMap29=drawMap;
+drawMap=function(){_afDrawMap29();if(!afV29.ping||game.time>afV29.ping.until)return;const c=mctx,w=mapCanvas.width,h=mapCanvas.height,f=w/(game.map*2),x=w/2+afV29.ping.x*f,y=h/2+afV29.ping.z*f;c.save();c.strokeStyle='#69c4ff';c.lineWidth=2;c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(x-11,y);c.lineTo(x+11,y);c.moveTo(x,y-11);c.lineTo(x,y+11);c.stroke();c.restore()};
+document.addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!game.paused)afTacticalPing29()});
+
 })();
 } catch (startupError) {
   const overlay = document.getElementById('overlay');

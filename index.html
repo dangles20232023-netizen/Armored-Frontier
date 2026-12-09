@@ -507,7 +507,7 @@ function renderProgression(){
   });vr.appendChild(col);
  });
  sr.innerHTML='';
- Object.entries(shellInfo).forEach(([id,v])=>{
+ Object.entries(shellInfo).filter(([id])=>id!=='apfsds'||window.afMemeAccess===true).forEach(([id,v])=>{
   let owned=progression.shells.includes(id),shellPrice=v.cost*5,row=document.createElement('div');row.className='researchrow';row.innerHTML=`<div><b>${v.name}</b><small>${v.desc}</small></div>`;
   let btn=document.createElement('button');btn.disabled=owned||progression.coins<shellPrice;btn.textContent=owned?'UNLOCKED':shellPrice.toLocaleString()+' SC';
   btn.onclick=()=>{if(!owned&&progression.coins>=shellPrice){progression.coins-=shellPrice;progression.shells.push(id);saveProgress();refreshGarage()}};

@@ -2267,6 +2267,35 @@ const _afEndExpansion28=endMission;
 endMission=function(win){const c=afCareer28(player?.config?.id);c.xp+=Math.max(10,Math.round((game.score||0)*.04+(game.kills||0)*18));c.level=Math.min(50,1+Math.floor(Math.sqrt(c.xp/140)));afSave28();_afEndExpansion28(win)};
 addEventListener('DOMContentLoaded',afInstall28);setTimeout(afInstall28,1800);
 
+
+// v28 follow-through: selectable historical camouflage and crew-skill gameplay effects.
+af.settings.vehicleCamo=af.settings.vehicleCamo||{};
+const afCamo28={olive:0x66734b,woodland:0x4c6242,desert:0xb29b70,winter:0xc3c9bd,urban:0x777c79};
+function afApplyCamo28(v){
+ if(!v?.model?.root)return;const id=v.config?.id||'default',tone=afCamo28[af.settings.vehicleCamo[id]||'olive'];
+ v.model.root.traverse(o=>{if(!o.isMesh||!o.material||!o.material.color)return;if(o.userData.afBaseColor===undefined)o.userData.afBaseColor=o.material.color.getHex();const base=new THREE.Color(o.userData.afBaseColor);base.lerp(new THREE.Color(tone),.28);o.material.color.copy(base)});
+}
+function afCamoPanel28(){
+ const id=player?.config?.id||document.getElementById('vehicle')?.value||progression.lineup?.[0],current=af.settings.vehicleCamo[id]||'olive';
+ const choices=Object.keys(afCamo28).map(k=>'<button data-afcamo="'+k+'" style="margin:4px">'+k.toUpperCase()+'</button>').join('');
+ afPanel28('VEHICLE CAMOUFLAGE','<p>'+((configs[id]?.name)||id)+' · CURRENT: '+current.toUpperCase()+'</p><p>Choose a visual camouflage scheme for this vehicle.</p>'+choices);
+ document.querySelectorAll('[data-afcamo]').forEach(b=>b.onclick=()=>{af.settings.vehicleCamo[id]=b.dataset.afcamo;if(player?.config?.id===id)afApplyCamo28(player);try{afSave()}catch(e){}afCamoPanel28()});
+}
+const _afSpawnCamo28=spawnVehicleFromSlot;
+spawnVehicleFromSlot=function(slot,free=false){const result=_afSpawnCamo28(slot,free);if(result!==false&&player)afApplyCamo28(player);return result};
+const _afPhysicsCrew28=advanceGroundVehiclePhysics;
+advanceGroundVehiclePhysics=function(v,speed,dt){if(v===player){const c=afCareer28(v.config?.id);speed*=1+Math.min(8,c.specialties.driving||0)*.012} _afPhysicsCrew28(v,speed,dt)};
+const _afFireCrew28=fire;
+fire=function(){const p=player;if(p){const c=afCareer28(p.config?.id);const before=p.reload;_afFireCrew28();if(p.reload>before&&c.specialties.gunnery)p.reload*=Math.max(.88,1-c.specialties.gunnery*.018)}else _afFireCrew28()};
+function afWalkaroundPanel28(){
+ const id=player?.config?.id||document.getElementById('vehicle')?.value||progression.lineup?.[0],c=configs[id];
+ afPanel28('VEHICLE WALKAROUND','<h3>'+(c?.name||'Select a vehicle')+'</h3><p>Inspect the selected vehicle using its specification dossier. During a battle, WALKAROUND rotates the deployed vehicle model. The full hangar orbit camera is a future visual upgrade.</p><p>Speed '+(c?.speed??'—')+' · Armor '+(c?.armor??'—')+' · HP '+(c?.hp??'—')+'</p><button id="afRotateVehicle28">ROTATE DEPLOYED VEHICLE</button><button id="afOpenCamo28">CAMOUFLAGE</button>');
+ document.getElementById('afRotateVehicle28').onclick=()=>afWalkaround28();document.getElementById('afOpenCamo28').onclick=afCamoPanel28;
+}
+const _afInstallCam28=afInstall28;
+afInstall28=function(){_afInstallCam28();const bar=document.getElementById('afTools28');if(bar&&!bar.querySelector('#afCamo28')){const b=document.createElement('button');b.id='afCamo28';b.textContent='CAMOUFLAGE';b.style.fontSize='10px';b.onclick=afCamoPanel28;bar.appendChild(b);const w=bar.querySelector('#afWalk28');if(w)w.onclick=afWalkaroundPanel28}};
+addEventListener('DOMContentLoaded',afInstall28);setTimeout(afInstall28,2200);
+
 })();
 } catch (startupError) {
   const overlay = document.getElementById('overlay');

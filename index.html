@@ -2379,19 +2379,26 @@ function afV30Esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<
 function afV30Date(){return new Date().toISOString().slice(0,10)}
 function afV30Level(){const st=progression.stats||{},xp=(st.battles||0)*90+(st.kills||0)*25+(st.hits||0)*5+Math.floor((st.score||0)/20);return {xp,level:Math.max(1,Math.floor(Math.sqrt(xp/120))+1,next:Math.pow(Math.floor(Math.sqrt(xp/120))+1,2)*120}} 
 function afV30InitMissions(){
- const day=afV30Date();if(afV30.missionDay===day&&afV30.daily.length)return;
- afV30.missionDay=day;const seed=Number(day.replace(/-/g,''))||1;
- const all=[{id:'battle',name:'FIELD DEPLOYMENT',desc:'Complete 1 battle',goal:1,field:'battles',reward:180},{id:'kills',name:'FRONTLINE HUNTER',desc:'Earn 3 knockouts',goal:3,field:'kills',reward:220},{id:'hits',name:'ACCURATE FIRE',desc:'Land 12 hits',goal:12,field:'hits',reward:160},{id:'score',name:'TEAM CONTRIBUTOR',desc:'Earn 900 score',goal:900,field:'score',reward:200},{id:'drive',name:'MOBILITY PATROL',desc:'Complete 2 battles',goal:2,field:'battles',reward:240}];
- afV30.daily=[all[seed%all.length],all[(seed+2)%all.length],all[(seed+3)%all.length]].map(x=>({...x,progress:0,claimed:false}));
- afV30.weekly=[{id:'weekbattle',name:'WEEKLY VETERAN',desc:'Complete 8 battles',goal:8,field:'battles',reward:800,progress:0,claimed:false},{id:'weekkills',name:'ACE HUNTER',desc:'Earn 25 knockouts',goal:25,field:'kills',reward:900,progress:0,claimed:false}];
+ const day=afV30Date(),st=progression.stats||{};progression.afV30Missions=progression.afV30Missions||{};
+ const saved=progression.afV30Missions;
+ if(saved.day!==day){
+  const seed=Number(day.replace(/-/g,''))||1,all=[{id:'battle',name:'FIELD DEPLOYMENT',desc:'Complete 1 battle',goal:1,field:'battles',reward:180},{id:'kills',name:'FRONTLINE HUNTER',desc:'Earn 3 knockouts',goal:3,field:'kills',reward:220},{id:'hits',name:'ACCURATE FIRE',desc:'Land 12 hits',goal:12,field:'hits',reward:160},{id:'score',name:'TEAM CONTRIBUTOR',desc:'Earn 900 score',goal:900,field:'score',reward:200},{id:'drive',name:'MOBILITY PATROL',desc:'Complete 2 battles',goal:2,field:'battles',reward:240}];
+  saved.day=day;saved.dailyBase={battles:st.battles||0,kills:st.kills||0,hits:st.hits||0,score:st.score||0};saved.dailyClaimed=[];
+  saved.daily=[all[seed%all.length],all[(seed+2)%all.length],all[(seed+3)%all.length]];
+ }
+ const now=new Date(),monday=new Date(now);monday.setDate(now.getDate()-((now.getDay()+6)%7));const week=monday.toISOString().slice(0,10);
+ if(saved.week!==week){saved.week=week;saved.weekBase={battles:st.battles||0,kills:st.kills||0};saved.weekClaimed=[]}
+ afV30.missionDay=day;afV30.daily=saved.daily.map(x=>({...x,progress:0,claimed:(saved.dailyClaimed||[]).includes(x.id)}));
+ afV30.weekly=[{id:'weekbattle',name:'WEEKLY VETERAN',desc:'Complete 8 battles',goal:8,field:'battles',reward:800},{id:'weekkills',name:'ACE HUNTER',desc:'Earn 25 knockouts',goal:25,field:'kills',reward:900}].map(x=>({...x,progress:0,claimed:(saved.weekClaimed||[]).includes(x.id)}));
 }
 function afV30UpdateMissions(){
- afV30InitMissions();const st=progression.stats||{};
- [...afV30.daily,...afV30.weekly].forEach(m=>{m.progress=Math.min(m.goal,Number(st[m.field]||0));});
+ afV30InitMissions();const st=progression.stats||{},saved=progression.afV30Missions;
+ [...afV30.daily,...afV30.weekly].forEach(m=>{const base=m.id.startsWith('week')?saved.weekBase:saved.dailyBase;m.progress=Math.min(m.goal,Math.max(0,Number(st[m.field]||0)-Number(base?.[m.field]||0)));});
 }
 function afV30Claim(id){
  afV30UpdateMissions();const m=[...afV30.daily,...afV30.weekly].find(x=>x.id===id);if(!m||m.claimed||m.progress<m.goal)return;
- m.claimed=true;progression.coins=(progression.coins||0)+m.reward;saveProgress();toast('MISSION REWARD · +'+m.reward+' COINS');afV30MissionPanel();
+ m.claimed=true;const saved=progression.afV30Missions;if(id.startsWith('week'))saved.weekClaimed.push(id);else saved.dailyClaimed.push(id);
+ progression.coins=(progression.coins||0)+m.reward;saveProgress();toast('MISSION REWARD · +'+m.reward+' COINS');afV30MissionPanel();
 }
 function afV30MissionPanel(){
  afV30UpdateMissions();const rows=[['DAILY OPERATIONS',afV30.daily],['WEEKLY OPERATIONS',afV30.weekly]].map(([h,arr])=>'<h3 style="color:#d5e5ad">'+h+'</h3>'+arr.map(m=>'<div style="padding:9px;margin:7px 0;background:#10170f;border:1px solid #53634a;border-radius:5px"><b>'+m.name+'</b><p style="margin:4px 0;color:#aeb9a3">'+m.desc+' · '+m.progress+'/'+m.goal+'</p><div style="height:6px;background:#293626"><i style="display:block;height:6px;width:'+Math.round(m.progress/m.goal*100)+'%;background:#b4c879"></i></div><button data-afclaim="'+m.id+'" '+(m.progress<m.goal||m.claimed?'disabled':'')+' style="margin-top:7px">'+(m.claimed?'CLAIMED':'CLAIM · '+m.reward+' COINS')+'</button></div>').join('')).join('');

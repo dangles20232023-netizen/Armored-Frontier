@@ -2387,7 +2387,7 @@ function afInstall29(){
 const _afCreateWorld29=createWorld;
 createWorld=function(){_afCreateWorld29();afV29.weatherClock=0;afSetWeather29('clear')};
 const _afStart29=start;
-start=function(){_afStart29();afChooseContract29();afInstall29();afV29.weatherClock=0;afSetWeather29('clear');const c=afV29.contract,el=document.getElementById('afContract29');if(el)el.textContent='CONTRACT · '+c.name+' · '+c.desc;player.afLastContractX=player.x;player.afLastContractZ=player.z;game.afMedals=[]};
+start=function(){_afStart29();afChooseContract29();afInstall29();afV29.weatherClock=0;afSetWeather29('clear');const c=afV29.contract,el=document.getElementById('afContract29');if(el)el.textContent='CONTRACT · '+c.name+' · '+c.desc;if(player){player.afLastContractX=player.x;player.afLastContractZ=player.z;}game.afMedals=[]};
 const _afUpdate29=update;
 update=function(dt){
  _afUpdate29(dt);if(!game.active)return;afWeatherTick29(dt);afContractTick29(dt);afPingTick29();

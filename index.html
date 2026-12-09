@@ -853,7 +853,7 @@ function makeTank(kind='medium',color=0x687455,vehicleId='generic'){
  // construction from later turreted tanks, so give them dedicated geometry.
  const ww1=/(mark [ivx]|little willie|whippet|medium mark|hornet|a7v|lk i|lk ii|kwagen|k-wagen|oberschlesien|m1917|holt gas|skeleton tank|steam tank|mark viii|vezdekhod|tsar tank|leb edenko|mendeleev)/i.test(nm);
  if(ww1){
-   const oldSteel=mat(0x343a34,.94,.18),trackMat=mat(0x252a26,.98,.08),trackEdge=mat(0x54594f,.86,.2),wood=mat(0x514a37,.98,.02);
+   const oldSteel=mat(0x343a34,.94,.18),trackMat=mat(0x252a26,.98,.08),trackEdge=mat(0x54594f,.86,.2),wood=mat(0x514a37,.98,.02),lampMat=mat(0xc5b995,.3,.25);
    const ww1Group=new THREE.Group();root.add(ww1Group);
    const isBritish=/mark [ivx]|little willie|whippet|medium mark|hornet|mark viii/i.test(nm);
    const isA7V=/a7v|oberschlesien|kwagen|k-wagen/i.test(nm);

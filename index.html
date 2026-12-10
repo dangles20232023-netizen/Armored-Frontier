@@ -499,6 +499,65 @@ document.getElementById('signOutBtn')?.addEventListener('click',async()=>{
 });
 
 function renderCareer(){const st=progression.stats||{};const box=document.getElementById('careerStats'),hist=document.getElementById('battleHistory');if(!box||!hist)return;const cards=[['BATTLES',st.battles||0],['VICTORIES',st.wins||0],['KILLS',st.kills||0],['K/D',`${st.kills||0}/${st.losses||0}`],['HIT RATE',(st.shots?Math.round((st.hits||0)/st.shots*100):0)+'%'],['TOTAL SCORE',(st.score||0).toLocaleString()],['SP EARNED',(st.spEarned||0).toLocaleString()],['SILVER COINS',progression.coins.toLocaleString()]];box.innerHTML=cards.map(([k,v])=>`<div class="statbox"><small>${k}</small><b>${v}</b></div>`).join('');let rows=(st.history||[]).slice(0,8);hist.innerHTML=rows.length?rows.map(b=>`<div class="researchrow"><div><b>${b.result} · ${b.vehicle}</b><small>${b.kills} kills · ${b.score} score · ${b.duration} min</small></div><span>${b.sp} SP</span></div>`).join(''):'<p class="small">No battles recorded yet. Deploy to start your record.</p>'}
+
+/* Historically-aware shell availability by vehicle family and service era. */
+const afShellCatalog32={
+ apds:{name:'APDS',desc:'Discarding-sabot kinetic round · available to vehicles historically equipped for it',cost:2400,damage:75,ammo:8,speed:205,color:0xc8e5ef},
+ apfsds:{name:'APFSDS',desc:'Fin-stabilized kinetic round · modern and selected early Cold War vehicles only',cost:4200,damage:88,ammo:8,speed:245,color:0xd9ecff},
+ heatfs:{name:'HEAT-FS',desc:'Fin-stabilized chemical-energy round · selected Cold War and modern vehicles',cost:3200,damage:80,ammo:6,speed:175,color:0xffb56b},
+ hesh:{name:'HESH',desc:'Squash-head high-explosive round · selected British and other equipped vehicles',cost:2600,damage:76,ammo:6,speed:125,color:0xff9d70}
+};
+Object.assign(shellInfo,afShellCatalog32);
+function afShellProfile32(vehicleId){
+ const tank=allTanks.find(t=>t[0]===vehicleId),name=String(tank?.[1]||configs[vehicleId]?.name||vehicleId).toLowerCase();
+ const rank=Number.parseInt(tank?.[2],10)||0;
+ const ids=new Set(['ap','he']);
+ const soviet=/t-62|t-64|t-72|t-80|t-90|t-14|object 1|pt-76|bmp-/.test(name);
+ const modern=/abrams|m1a|leopard 2|challenger 2|challenger 3|black night|type 90|type 10|merkava|ariete|clerc|leclerc|k2|altay|t-64|t-72|t-80|t-90|t-14|strv 122|strv 121|cv90|centauro|rooikat|amx-40|of-40|m60a3|t-62/.test(name);
+ const british=/centurion|conqueror|caernarvon|chieftain|challenger|comet|firefly|sherman ic|sherman vc|charioteer|vickers|valentine|churchill|cromwell|black prince| tog|tog ii|fv/.test(name);
+ const ww2=/m4|sherman|tiger|panther|panzer|pz\.?|t-34|kv-|is-1|is-2|churchill|cromwell|comet|firefly|stuart|locust|m10|m18|m36|hellcat|achilles|valentine|crusader|matilda|churchill/.test(name);
+ const coldWar=modern||/m48|m60|centurion|chieftain|conqueror|t-55|t-54|pt-76|bmp|bradley|warrior|amx-30|amx-13|leopard 1|marder|strv 103|type 61|type 74|zsu|shilka|m551|m41|m46|m47/.test(name)||rank>=5;
+ if(ww2){ids.add('aphe');ids.add('apcr');}
+ if(british){ids.add('apds');}
+ if(modern){ids.add('heat');ids.add('heatfs');ids.add('apfsds');ids.add('apcr');}
+ else if(coldWar){ids.add('heat');ids.add('heatfs');ids.add('apcr');if(british)ids.add('hesh');}
+ if(soviet&&/t-62|t-64|t-72|t-80|t-90|t-14/.test(name)){ids.add('apfsds');ids.add('heat');ids.add('aphe');}
+ if(/meme edition/.test(name)||vehicleId==='usa_m22_meme')ids.add('apfsds');
+ if(british&&coldWar)ids.add('hesh');
+ // Older vehicles retain only ammunition types that fit their actual service era.
+ if(!coldWar&&!ww2){ids.delete('apds');ids.delete('apfsds');ids.delete('heatfs');ids.delete('hesh');}
+ return ids;
+}
+function afVehicleShellAllowed32(vehicleId,shellId){return afShellProfile32(vehicleId).has(shellId)}
+const afRenderProgression32=renderProgression;
+renderProgression=function(){
+ afRenderProgression32();
+ const sr=document.getElementById('shellResearch');if(!sr)return;
+ // Existing global shell unlocks remain account-wide; availability is then filtered by each tank's real-world equipment.
+ sr.querySelectorAll('.researchrow').forEach(row=>{const b=row.querySelector('b');if(!b)return;const entry=Object.entries(shellInfo).find(([,v])=>v.name===b.textContent);if(!entry)return;const [id,v]=entry;if(!['apds','apfsds','heatfs','hesh'].includes(id))return;
+  const eligible=allTanks.filter(t=>afVehicleShellAllowed32(t[0],id)).length;
+  const note=document.createElement('small');note.textContent=eligible?('Historically equipped vehicles: '+eligible):'Not fitted to any current vehicle';row.querySelector('div')?.appendChild(note);
+ });
+};
+function renderAmmoLoadout(){
+ const host=document.getElementById('ammoLoadout');if(!host)return;
+ const vehicleId=document.getElementById('vehicle')?.value||progression.lineup?.[0]||'usa_m4a3';
+ const cap=vehicleAmmoCapacity(vehicleId);host.innerHTML='';
+ Object.entries(shellInfo).filter(([id])=>afVehicleShellAllowed32(vehicleId,id)).forEach(([id,v])=>{
+  const label=document.createElement('label');label.textContent=v.name;
+  const input=document.createElement('input');input.type='number';input.min='0';input.max=String(cap);input.step='1';input.id='ammo-'+id;input.value=v.ammo;
+  input.disabled=!progression.shells.includes(id);input.title=input.disabled?'Research this shell type first':'Available for this vehicle';
+  input.addEventListener('change',()=>{input.value=clamp(parseInt(input.value||'0',10),0,cap);updateLoadoutSummary()});host.append(label,input);
+ });
+ updateLoadoutSummary();
+}
+function getAmmoLoadout(){
+ const vehicleId=document.getElementById('vehicle')?.value||progression.lineup?.[0]||'usa_m4a3';
+ const allowed=afShellProfile32(vehicleId),out={};let total=0,cap=vehicleAmmoCapacity(vehicleId);
+ Object.entries(shellInfo).forEach(([id])=>{const el=document.getElementById('ammo-'+id),n=allowed.has(id)&&el&&!el.disabled?clamp(parseInt(el.value||'0',10),0,cap):0;out[id]=n;total+=n});
+ if(total>cap){let excess=total-cap;for(const id of ['apfsds','apds','heatfs','hesh','heat','apcr','aphe','he','ap']){if(excess<=0)break;const cut=Math.min(out[id]||0,excess);out[id]-=cut;excess-=cut;const el=document.getElementById('ammo-'+id);if(el)el.value=out[id]}}
+ return out;
+}
 function renderAmmoLoadout(){const host=document.getElementById('ammoLoadout');if(!host)return;const cap=vehicleAmmoCapacity(document.getElementById('vehicle')?.value||progression.lineup[0]);host.innerHTML='';Object.entries(shellInfo).filter(([id])=>id!=='apfsds'||document.getElementById('vehicle')?.value==='usa_m22_meme').forEach(([id,v])=>{let label=document.createElement('label');label.textContent=v.name;let input=document.createElement('input');input.type='number';input.min='0';input.max=String(cap);input.step='1';input.id='ammo-'+id;input.value=v.ammo;input.disabled=!progression.shells.includes(id);input.addEventListener('change',()=>{input.value=clamp(parseInt(input.value||'0',10),0,cap);updateLoadoutSummary()});host.append(label,input)})}
 function getAmmoLoadout(){let out={},total=0,cap=vehicleAmmoCapacity(document.getElementById('vehicle')?.value||progression.lineup[0]);Object.entries(shellInfo).forEach(([id,v])=>{let el=document.getElementById('ammo-'+id),n=el&&!el.disabled?clamp(parseInt(el.value||'0',10),0,cap):0;out[id]=n;total+=n});if(total>cap){let excess=total-cap;for(let id of ['heat','apcr','aphe','he','ap']){if(excess<=0)break;let cut=Math.min(out[id],excess);out[id]-=cut;excess-=cut;let el=document.getElementById('ammo-'+id);if(el)el.value=out[id]}}return out}
 function updateLoadoutSummary(){let a=getAmmoLoadout(),total=Object.values(a).reduce((x,y)=>x+y,0),cap=vehicleAmmoCapacity(document.getElementById('vehicle')?.value||progression.lineup[0]),s=document.getElementById('loadoutSummary');if(s)s.textContent=`${total}/${cap} rounds loaded · ${Object.entries(a).filter(([k,v])=>v>0).map(([k,v])=>`${shellInfo[k].name} × ${v}`).join(' · ')||'No ammunition selected'}`}

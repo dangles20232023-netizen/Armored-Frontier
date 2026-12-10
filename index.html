@@ -1286,6 +1286,74 @@ function makeTank(kind='medium',color=0x687455,vehicleId='generic'){
  const rearX=(vehicleVariant-3)*width*.075;
  add(hull,.34,.18,.52,variantDark,rearX,1.98,-length*.39,0,0,(vehicleVariant-3)*.035);
  for(let j=0;j<2+(vehicleVariant%3);j++)add(hull,.08,.055,.22,variantMetal,rearX+(j-(1+(vehicleVariant%3)/2))*.16,2.1,-length*.39);
+
+ // Close-up tank craftsmanship pass: visible plate joints, track shoes, suspension
+ // hardware, tool mounts and turret fittings. All details are cosmetic and deterministic.
+ const seamMat=mat(0x343a32,.9,.22),paintEdge=mat(0x89907a,.82,.22),toolWood=mat(0x514638,.92,.08);
+ // Raised weld beads and panel joints make the armor read as assembled plates rather than boxes.
+ for(let side of [-1,1]){
+   for(let j=0;j<7;j++){
+     const z=-length*.36+j*length*.12;
+     add(hull,.025,.035,.095,paintEdge,side*(width*.49),1.55,z,0,0,side*.08);
+     add(hull,.035,.22,.035,seamMat,side*(width*.505),1.12,z);
+   }
+   // Individual track grousers and connecting-pin heads along both visible runs.
+   if(!wheeled){
+     for(let j=0;j<28;j++){
+       const z=-length*.47+j*length*.94/27;
+       add(hull,.48,.055,.07,j%2?trackPadMat:seamMat,side*(width/2+.12),.285,z,0,0,(j%2?-.04:.04));
+       add(hull,.48,.055,.07,j%2?trackPadMat:seamMat,side*(width/2+.12),1.245,z,0,0,(j%2?.04:-.04));
+       if(j%2===0){
+         cyl(hull,.027,.027,.035,boltMat,side*(width/2+.43),.34,z,'x',7);
+         cyl(hull,.027,.027,.035,boltMat,side*(width/2+.43),1.19,z,'x',7);
+       }
+     }
+   }
+   // Tow cable anchor blocks and grab handles on the upper side plates.
+   for(let j=0;j<3;j++){
+     add(hull,.12,.09,.2,detailDark,side*width*.48,1.66,-length*.28+j*length*.25);
+     add(hull,.035,.12,.22,detailSteel,side*width*.48,1.75,-length*.28+j*length*.25);
+   }
+ }
+ // Crew hatches get hinges, handles and multiple periscope lenses.
+ for(let side of [-1,1]){
+   const hx=side*(tiny?.28:.49),hz=td?-.13:-.22;
+   add(turret,.48,.045,.55,detailSteel,hx,.81,hz,0,0,side*.025);
+   for(let j=0;j<2;j++){
+     add(turret,.055,.07,.12,detailDark,hx+side*.19,.86,hz-.17+j*.34);
+     add(turret,.09,.045,.055,detailGlass,hx+side*.11,.89,hz-.17+j*.34);
+   }
+ }
+ // Vehicle-family stowage and fittings: late-war tanks carry spare track and tools;
+ // modern tanks carry modular armor panels, smoke dischargers and bustle details.
+ if(/abrams|leopard|challenger|t-90|t-80|t-72|t-14|chieftain|kf51|black night/.test(nm)){
+   for(let side of [-1,1]){
+     for(let j=0;j<5;j++){
+       const z=-.48+j*.2;
+       add(turret,.27,.16,.16,j%2?bodyMat:variantMetal,side*(width*.43),.12,z,0,0,side*.12);
+     }
+     // Smoke discharger tubes with dark recessed openings.
+     for(let j=0;j<6;j++){
+       const a=(j-2.5)*.13,x=side*.58;
+       cyl(turret,.075,.085,.22,detailSteel,x,.48,.18+a,'z',10);
+       cyl(turret,.048,.048,.012,detailDark,x,.48,.18+a+.115,'z',10);
+     }
+   }
+   add(turret,.72,.12,.18,detailDark,0,.02,-length*.28);
+ }else{
+   // Period-appropriate external tools and spare track blocks on WWII vehicles.
+   if(/sherman|m4|tiger|panther|panzer|t-34|churchill|cromwell|is-2|centurion/.test(nm)){
+     for(let side of [-1,1]){
+       add(hull,.075,.075,length*.32,toolWood,side*width*.51,1.42,-.04,0,0,side*.04);
+       for(let j=0;j<4;j++)add(hull,.18,.11,.13,j%2?detailSteel:seamMat,side*(width*.51),1.22,-.28+j*.2);
+     }
+     for(let j=0;j<4;j++)add(hull,.28,.18,.12,trackPadMat,(j-1.5)*.3,1.88,-length*.45);
+   }
+ }
+ // Add a restrained, vehicle-specific paint variation to armor panels without changing
+ // the selected camouflage color or the vehicle's gameplay dimensions.
+ root.userData.modelFinish={family:modelFamily,variant:vehicleVariant,paintSeed:vehicleSeed,detailPass:'close-up-v2'};
+
  root.userData.vehicleVisuals={tracked:!wheeled,wheeled,detailLevel:'individual-vehicle',modelFamily,vehicleVariant,vehicleId};
 
 

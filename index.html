@@ -533,6 +533,14 @@ const afRenderProgression32=renderProgression;
 renderProgression=function(){
  afRenderProgression32();
  const sr=document.getElementById('shellResearch');if(!sr)return;
+ // APFSDS is a normal researchable shell now; its use is still restricted per vehicle.
+ if(![...sr.querySelectorAll('.researchrow b')].some(b=>b.textContent==='APFSDS')){
+  const id='apfsds',v=shellInfo[id],owned=progression.shells.includes(id),price=v.cost*5,row=document.createElement('div');row.className='researchrow';
+  row.innerHTML='<div><b>'+v.name+'</b><small>'+v.desc+'</small></div>';
+  const btn=document.createElement('button');btn.disabled=owned||progression.coins<price;btn.textContent=owned?'UNLOCKED':price.toLocaleString()+' SC';
+  btn.onclick=()=>{if(!progression.shells.includes(id)&&progression.coins>=price){progression.coins-=price;progression.shells.push(id);saveProgress();refreshGarage()}};
+  row.appendChild(btn);sr.appendChild(row);
+ }
  // Existing global shell unlocks remain account-wide; availability is then filtered by each tank's real-world equipment.
  sr.querySelectorAll('.researchrow').forEach(row=>{const b=row.querySelector('b');if(!b)return;const entry=Object.entries(shellInfo).find(([,v])=>v.name===b.textContent);if(!entry)return;const [id,v]=entry;if(!['apds','apfsds','heatfs','hesh'].includes(id))return;
   const eligible=allTanks.filter(t=>afVehicleShellAllowed32(t[0],id)).length;

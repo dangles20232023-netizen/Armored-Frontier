@@ -2816,7 +2816,7 @@ setTimeout(()=>{afTankLabPanel31();afTankLabPointer31()},1800);
 
 
 /* Arcade IFV special missile: direct-fire game projectile, not a realistic guidance simulation. */
-function afCanUseArcadeMissile(){const p=player;if(!p||p.config?.helicopter)return false;const n=String(p.config?.name||p.config?.id||'').toLowerCase();return /bradley|bmp[- ]?[123]|warrior|marder|cv90|dardo|bmd|wiesel|puma|lav[- ]?25/.test(n)}
+function afCanUseArcadeMissile(){const p=player;if(!p||p.config?.helicopter)return false;const n=String(p.config?.name||p.config?.id||'').toLowerCase();return /bradley|bmp[- ]?[123]|warrior|marder|cv90|dardo|bmd|wiesel/.test(n)}
 function afFireArcadeMissile(){
  const p=player;if(!game.active||game.paused||!afCanUseArcadeMissile())return;
  if(game.time<(p.arcadeMissileReadyAt||0)){toast('MISSILE SYSTEM RELOADING');return}

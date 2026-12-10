@@ -2591,6 +2591,154 @@ document.addEventListener('DOMContentLoaded',()=>{afV30InitMissions();afV30Insta
  window.addEventListener('error',event=>{if(event.message==='Script error.'&&game.active){const overlay=document.getElementById('overlay');if(overlay){overlay.style.display='flex';overlay.innerHTML='<div id="menu"><h1>ARMORED FRONTIER</h1><p style="color:#ffb29c">A battle script failed.</p><p class="small">The browser hid the original error details. Check the browser console for the source file and line number, then send that information.</p><p class="small">Source: '+String(event.filename||'unknown')+' · Line: '+String(event.lineno||'?')+'</p></div>'}}});
 
 
+/* v31 Tank Visual Lab: inspection, animated running gear, interiors, and cosmetic damage. */
+const afTankLab31={models:new Set(),active:false,target:null,drag:false,lastX:0,lastY:0,zoom:1,rafTime:0};
+const afTankLabMat31=(color,rough=.72,metal=.18)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const afTankLabAdd31=(parent,geometry,material,x,y,z,rx=0,ry=0,rz=0)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh};
+const afTankLabOriginalMakeTank31=makeTank;
+makeTank=function(...args){
+ const model=afTankLabOriginalMakeTank31(...args);
+ if(!model?.root||model.helicopter||model.memeEdition)return model;
+ const root=model.root,vehicleId=model.vehicleId||'vehicle',cfg=configs?.[vehicleId]||{},name=(cfg.name||vehicleId).toLowerCase();
+ const detail=new THREE.Group();detail.name='AF_TANK_VISUAL_LAB_DETAILS';root.add(detail);
+ const steel=afTankLabMat31(0x555b55,.68,.58),dark=afTankLabMat31(0x202622,.88,.18),rubber=afTankLabMat31(0x242724,.96,.02),glass=afTankLabMat31(0x263b40,.2,.48),paint=afTankLabMat31(cfg.color||0x687455,.78,.12),wood=afTankLabMat31(0x554633,.92,.02);
+ const add=(g,m,x,y,z,rx=0,ry=0,rz=0)=>afTankLabAdd31(detail,g,m,x,y,z,rx,ry,rz);
+ const cyl=(r1,r2,len,m,x,y,z,axis='x',segments=12)=>{const mesh=add(new THREE.CylinderGeometry(r1,r2,len,segments),m,x,y,z);if(axis==='x')mesh.rotation.z=Math.PI/2;else if(axis==='z')mesh.rotation.x=Math.PI/2;return mesh};
+ const wheels=[],trackPads=[],accessories=[];
+ const width=model.width||3.1,length=model.length||5.8;
+ const tracked=!/lav-25|stryker|btr-82|bumerang|boxer|fox|saladin|daimler/.test(name);
+ if(tracked){
+  for(const side of [-1,1]){
+   const x=side*(width*.5+.16);
+   const count=/tiger|panther|leopard/.test(name)?9:7;
+   for(let i=0;i<count;i++){
+    const z=-length*.36+i*(length*.72/(count-1));
+    const wheel=cyl(.34,.34,.17,rubber,x,.48,z,'x',16);wheels.push({mesh:wheel,side});
+    cyl(.19,.19,.19,steel,x+side*.095,.48,z,'x',12);
+    cyl(.055,.055,.205,dark,x+side*.105,.48,z,'x',8);
+   }
+   for(let i=0;i<30;i++){
+    const z=-length*.47+i*length*.94/29;
+    const pad=add(new THREE.BoxGeometry(.48,.075,.105),i%3===0?steel:dark,x,.235,z,0,0,(i%2?-.035:.035));trackPads.push(pad);
+    add(new THREE.CylinderGeometry(.035,.035,.035,8),steel,x+side*.25,.24,z,Math.PI/2,0,0);
+   }
+   // Individual suspension arms and bogie brackets.
+   for(let i=0;i<Math.min(count,8);i++){
+    const z=-length*.34+i*(length*.68/Math.max(1,Math.min(count,8)-1));
+    add(new THREE.BoxGeometry(.12,.09,.48),dark,side*(width*.5-.02),.48,z,0,0,side*.18);
+   }
+  }
+ }
+ // Exterior fittings: tow-cable runs, lifting eyes, tie-downs, antenna and period-appropriate stowage.
+ for(const side of [-1,1]){
+  for(let j=0;j<3;j++){
+   const z=-length*.3+j*length*.27;
+   const eye=add(new THREE.TorusGeometry(.105,.025,6,12),steel,side*width*.47,1.55,z,Math.PI/2,0,0);accessories.push(eye);
+  }
+  if(!/abrams|leopard 2|challenger 2|t-90|t-80|t-72|t-14/.test(name)){
+   const cablePts=[new THREE.Vector3(side*width*.48,1.36,-length*.42),new THREE.Vector3(side*width*.54,1.42,-length*.2),new THREE.Vector3(side*width*.54,1.42,length*.18),new THREE.Vector3(side*width*.48,1.36,length*.4)];
+   const cable=add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts),24,.035,7,false),steel,0,0,0);accessories.push(cable);
+  }
+ }
+ // Hinged hatch rings, handles, periscopes and optical glass.
+ for(const [x,z] of [[-.48,-.22],[.48,-.22],[0,.28]]){
+  add(new THREE.CylinderGeometry(.29,.29,.045,20),dark,x,model.turret?.position.y?1.0:.86,z);
+  add(new THREE.TorusGeometry(.24,.035,7,18),steel,x,.91,z);
+  add(new THREE.BoxGeometry(.13,.035,.055),steel,x+.19,.96,z-.06);
+  add(new THREE.BoxGeometry(.055,.12,.045),glass,x-.13,1.02,z+.12);
+ }
+ // Interior is normally hidden, but can be revealed in Tank Inspection mode.
+ const interior=new THREE.Group();interior.name='AF_TANK_INTERIOR_INSPECTION';root.add(interior);interior.visible=false;
+ const insideDark=afTankLabMat31(0x252a26,.9,.08),seat=afTankLabMat31(0x45483c,.95,.02),ammo=afTankLabMat31(0x8b7850,.58,.35);
+ addInterior();
+ function addInterior(){
+  afTankLabAdd31(interior,new THREE.BoxGeometry(width*.7,.08,length*.66),insideDark,0,.72,-.02);
+  for(const side of [-1,1]){
+   afTankLabAdd31(interior,new THREE.BoxGeometry(.42,.58,.42),seat,side*.42,1.0,-length*.2);
+   afTankLabAdd31(interior,new THREE.BoxGeometry(.28,.34,.25),insideDark,side*.42,1.42,-length*.2);
+   for(let j=0;j<3;j++)afTankLabAdd31(interior,new THREE.CylinderGeometry(.09,.09,.58,10),ammo,side*.68,.98,-.48+j*.42,Math.PI/2,0,0);
+  }
+  afTankLabAdd31(interior,new THREE.CylinderGeometry(.2,.23,.58,14),steel,0,1.35,.22,Math.PI/2,0,0);
+  afTankLabAdd31(interior,new THREE.BoxGeometry(.24,.28,.3),insideDark,0,.95,-length*.29);
+  afTankLabAdd31(interior,new THREE.BoxGeometry(.35,.06,.28),wood,0,1.12,-length*.29);
+ }
+ // Small modular exterior parts are tracked separately so damage can hide them without
+ // changing hit points, armor, collision, or the existing gameplay damage model.
+ const lampL=add(new THREE.SphereGeometry(.12,10,8),glass,-width*.42,1.22,length*.43);
+ const lampR=add(new THREE.SphereGeometry(.12,10,8),glass,width*.42,1.22,length*.43);
+ const rearTools=[];
+ for(let side of [-1,1]){
+  const shovel=add(new THREE.BoxGeometry(.09,.08,length*.2),wood,side*width*.49,1.38,-length*.2,0,0,side*.05);rearTools.push(shovel);
+  const mount=add(new THREE.BoxGeometry(.13,.11,.18),steel,side*width*.49,1.43,-length*.2);rearTools.push(mount);
+ }
+ // A small per-vehicle surface finish variation, deterministic by ID and kept subtle.
+ let hash=0;for(const ch of vehicleId)hash=(Math.imul(hash,31)+ch.charCodeAt(0))|0;
+ detail.traverse(o=>{if(o.isMesh){o.userData.afVehicleDetail=true}});
+ root.userData.afTankLab={detail,interior,wheels,trackPads,accessories,rearTools,lamps:[lampL,lampR],baseYaw:root.rotation.y,phase:(Math.abs(hash)%1000)/1000,vehicleId,detailDistance:210};
+ afTankLab31.models.add(root);
+ root.userData.vehicleVisuals={...(root.userData.vehicleVisuals||{}),detailLevel:'tank-lab-v3',inspectionInterior:true,animatedRunningGear:tracked,vehicleId};
+ return model;
+};
+function afTankLabFindTarget31(){
+ if(player?.model?.root?.userData?.afTankLab)return player.model.root;
+ let found=null;
+ if(scene)scene.traverse(o=>{if(o.userData?.vehicleVisuals&&!o.parent?.userData?.vehicleVisuals)found=o});
+ return found;
+}
+function afTankLabPanel31(){
+ if(document.getElementById('afTankLabPanel31'))return;
+ const panel=document.createElement('div');panel.id='afTankLabPanel31';
+ panel.style.cssText='position:fixed;right:14px;bottom:14px;z-index:130;display:flex;gap:6px;flex-wrap:wrap;max-width:300px;padding:8px;background:#101710dd;border:1px solid #9aaa7d;border-radius:7px;backdrop-filter:blur(6px)';
+ panel.innerHTML='<button id="afTankInspect31">TANK INSPECTION</button><button id="afTankInterior31">SHOW INTERIOR</button><button id="afTankDamage31">COSMETIC DAMAGE</button>';
+ document.body.appendChild(panel);
+ panel.querySelectorAll('button').forEach(b=>b.style.cssText='font-size:10px;padding:8px');
+ document.getElementById('afTankInspect31').onclick=()=>afTankLabToggle31();
+ document.getElementById('afTankInterior31').onclick=()=>afTankLabInterior31();
+ document.getElementById('afTankDamage31').onclick=()=>afTankLabDamage31();
+}
+function afTankLabToggle31(){
+ const target=afTankLab31.target||afTankLabFindTarget31();if(!target){toast('SELECT A VEHICLE IN THE GARAGE FIRST');return}
+ afTankLab31.target=target;afTankLab31.active=!afTankLab31.active;
+ if(afTankLab31.active){target.userData.afTankLab.interior.visible=false;toast('INSPECTION MODE · DRAG TO ROTATE · SCROLL TO ZOOM')}
+ else{target.userData.afTankLab.interior.visible=false;target.rotation.y=target.userData.afTankLab.baseYaw||0;target.scale.setScalar(1);toast('INSPECTION MODE CLOSED')}
+}
+function afTankLabInterior31(){
+ const target=afTankLab31.target||afTankLabFindTarget31();if(!target?.userData?.afTankLab){toast('SELECT A VEHICLE IN THE GARAGE FIRST');return}
+ afTankLab31.target=target;const interior=target.userData.afTankLab.interior;interior.visible=!interior.visible;
+ // Lift the inspection camera's view by opening the visual roof without altering collision.
+ target.userData.afTankLab.detail.visible=!interior.visible;
+ toast(interior.visible?'INTERIOR VIEW · CREW, AMMUNITION AND GUN BREECH':'EXTERIOR VIEW RESTORED');
+}
+function afTankLabDamage31(){
+ const target=afTankLab31.target||afTankLabFindTarget31();if(!target?.userData?.afTankLab){toast('SELECT A VEHICLE IN THE GARAGE FIRST');return}
+ const lab=target.userData.afTankLab;lab.lamps.forEach(x=>x.visible=false);lab.rearTools.forEach(x=>x.visible=false);lab.accessories.forEach((x,i)=>{if(i%2===0)x.visible=false});toast('COSMETIC DAMAGE PREVIEW · RESET BY RESELECTING VEHICLE');
+}
+function afTankLabPointer31(){
+ const canvas=renderer?.domElement;if(!canvas||canvas.dataset.afTankLabBound)return;canvas.dataset.afTankLabBound='1';
+ canvas.addEventListener('pointerdown',e=>{if(!afTankLab31.active||!afTankLab31.target)return;afTankLab31.drag=true;afTankLab31.lastX=e.clientX;afTankLab31.lastY=e.clientY});
+ window.addEventListener('pointerup',()=>afTankLab31.drag=false);
+ window.addEventListener('pointermove',e=>{if(!afTankLab31.drag||!afTankLab31.target)return;afTankLab31.target.rotation.y+=(e.clientX-afTankLab31.lastX)*.009;afTankLab31.target.rotation.x=clamp((afTankLab31.target.rotation.x||0)+(e.clientY-afTankLab31.lastY)*.004,-.22,.22);afTankLab31.lastX=e.clientX;afTankLab31.lastY=e.clientY});
+ canvas.addEventListener('wheel',e=>{if(!afTankLab31.active||!afTankLab31.target)return;e.preventDefault();afTankLab31.zoom=clamp(afTankLab31.zoom*(e.deltaY>0?.94:1.06),.65,1.8);afTankLab31.target.scale.setScalar(afTankLab31.zoom)},{passive:false});
+}
+function afTankLabTick31(dt){
+ afTankLab31.rafTime+=dt;
+ for(const root of afTankLab31.models){
+  if(!root?.parent){afTankLab31.models.delete(root);continue}
+  const lab=root.userData.afTankLab;if(!lab)continue;
+  const active=afTankLab31.active&&root===afTankLab31.target;
+  if(lab.interior.visible)lab.detail.visible=false;
+  const speed=player?.model?.root===root?Math.abs(player.speed||0):0;
+  for(const w of lab.wheels)w.mesh.rotation.x+=speed*dt*.22;
+  if(speed>.1){for(const p of lab.trackPads)p.rotation.z=Math.sin(afTankLab31.rafTime*8+lab.phase)*.012}
+  const distance=player&&root!==player.model?.root?Math.hypot(root.position.x-player.x,root.position.z-player.z):0;
+  if(lab.detail)lab.detail.visible=lab.interior.visible?false:(active||distance<lab.detailDistance);
+ }
+}
+const afTankLabOriginalUpdate31=update;
+update=function(dt){afTankLabOriginalUpdate31(dt);afTankLabTick31(Math.min(.06,Math.max(0,dt||0)))};
+document.addEventListener('DOMContentLoaded',()=>{afTankLabPanel31();afTankLabPointer31()});
+setTimeout(()=>{afTankLabPanel31();afTankLabPointer31()},1800);
+
 })();
 } catch (startupError) {
   const overlay = document.getElementById('overlay');

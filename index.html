@@ -682,11 +682,12 @@ const modificationData=[
 {id:'artillery_support',name:'Artillery Support',cost:1100,tier:4,desc:'Press Y to call one limited artillery strike near your aiming point. 60-second cooldown.',apply:c=>c.artillerySupport=true},
 {id:'crew_drills',name:'Advanced Crew Drills',cost:700,tier:2,desc:'Improves reload, turret response and repair effectiveness through crew training.',apply:c=>{c.reload*=.94;c.turretBonus=(c.turretBonus||1)*1.08;c.repairBonus=(c.repairBonus||1)*1.1}},
 {id:'barrel_liner',name:'Reinforced Barrel Liner',cost:780,tier:3,desc:'Reduces the gameplay penalty from main-gun wear and improves shot consistency.',apply:c=>{c.velocityBonus=(c.velocityBonus||1)*1.04;c.reload*=.97}},
-{id:'ammo_safety',name:'Ammunition Safety Improvements',cost:850,tier:3,desc:'Reduces the chance of catastrophic damage when the ammunition module is hit.',apply:c=>c.ammoProtection=(c.ammoProtection||1)*1.35}
+{id:'ammo_safety',name:'Ammunition Safety Improvements',cost:850,tier:3,desc:'Reduces the chance of catastrophic damage when the ammunition module is hit.',apply:c=>c.ammoProtection=(c.ammoProtection||1)*1.35},
+{id:'reactive_armor',name:'Reactive Armor Package',cost:1250,tier:3,desc:'Eligible vehicles gain three abstract reactive-armor charges. Each charge absorbs one incoming game hit before the package is depleted.',eligible:c=>/t-64|t-72|t-80|t-90|t-14|challenger 2|challenger 3|bradley|bmp-3|bmp-2|marder|warrior|merkava|abrams|leopard 2|strv 122|k2|type 90|type 10/i.test(c.name||''),apply:c=>{c.eraCharges=3}}
 ];
 function renderMods(){
  const sel=document.getElementById('modVehicle'),host=document.getElementById('modList');if(!sel||!host)return;const old=sel.value;sel.innerHTML='';visibleTankEntries(allTanks).filter(t=>progression.vehicles.includes(t[0])).forEach(t=>{let o=document.createElement('option');o.value=t[0];o.textContent=t[1];sel.appendChild(o)});if(old&&progression.vehicles.includes(old))sel.value=old;host.innerHTML='';const id=sel.value;if(!id)return;const cfg=configs[id],points=Math.floor(Number(progression.modRP[id])||0),ownedList=progression.mods[id]||[],info=document.getElementById('modVehicleInfo');if(info)info.textContent=`${cfg.name} · ${cfg.kind.toUpperCase()} · ${points.toLocaleString()} MOD RP · ${ownedList.length}/${modificationData.length} modifications researched`;
- const eligible=modificationData.filter(m=>!m.heliOnly||cfg.helicopter);const tierOf=m=>m.tier||((modificationData.indexOf(m)<5)?1:(modificationData.indexOf(m)<11)?2:(modificationData.indexOf(m)<17)?3:4);const tierNames=['FIELD BASICS','MOBILITY & CREW','ADVANCED SYSTEMS','SPECIALIST SYSTEMS'];
+ const eligible=modificationData.filter(m=>(!m.heliOnly||cfg.helicopter)&&(!m.eligible||m.eligible(cfg)));const tierOf=m=>m.tier||((modificationData.indexOf(m)<5)?1:(modificationData.indexOf(m)<11)?2:(modificationData.indexOf(m)<17)?3:4);const tierNames=['FIELD BASICS','MOBILITY & CREW','ADVANCED SYSTEMS','SPECIALIST SYSTEMS'];
  for(let tier=1;tier<=4;tier++){const group=eligible.filter(m=>tierOf(m)===tier);if(!group.length)continue;const prior=eligible.filter(m=>tierOf(m)===tier-1),priorOwned=prior.filter(m=>ownedList.includes(m.id)).length,required=tier===1?0:tier===4?3:2,unlocked=priorOwned>=required;const heading=document.createElement('div');heading.style.gridColumn='1/-1';heading.className='researchrow';heading.innerHTML=`<b>TIER ${tier} · ${tierNames[tier-1]}</b><small>${tier===1?'Available immediately':`${priorOwned}/${required} previous-tier modifications required`}</small>`;host.appendChild(heading);
  group.forEach(m=>{let owned=ownedList.includes(m.id),cost=m.cost,card=document.createElement('div');card.className='loadcard'+(!unlocked&&!owned?' locked':'');let title=document.createElement('b');title.textContent=m.name;let desc=document.createElement('p');desc.className='small';desc.textContent=m.desc;let btn=document.createElement('button');btn.textContent=owned?'RESEARCHED':`${cost.toLocaleString()} MOD RP`;btn.disabled=owned||!unlocked||points<cost;btn.onclick=()=>{const available=Math.floor(Number(progression.modRP[id])||0);if(owned||!unlocked||available<cost)return;progression.modRP[id]=available-cost;progression.mods[id]=progression.mods[id]||[];progression.mods[id].push(m.id);saveProgress();renderMods();toast(m.name.toUpperCase()+' UNLOCKED FOR '+cfg.name.toUpperCase())};card.append(title,desc,btn);host.appendChild(card)});
  }
@@ -1470,7 +1471,7 @@ const CREW_LAYOUT=[
  {id:'seatLoader',label:'LOADER',x:.55,y:1.5,z:-.35},
  {id:'seatRadio',label:'RADIO',x:-.52,y:.95,z:-.55}
 ];
-function initDamageState(v){v.modules=MODULE_LAYOUT.map(m=>({...m}));v.crewSeats=CREW_LAYOUT.map(c=>({...c,alive:true}));v.sectionHits=0;v.gunnerTakeover=0;return v}
+function initDamageState(v){v.modules=MODULE_LAYOUT.map(m=>({...m}));v.crewSeats=CREW_LAYOUT.map(c=>({...c,alive:true}));v.eraCharges=Math.max(0,Number(v.config?.eraCharges)||0);v.sectionHits=0;v.gunnerTakeover=0;return v}
 function localPoint(v,x,y,z){const dx=x-v.x,dz=z-v.z,co=Math.cos(v.a),si=Math.sin(v.a);return {x:dx*co-dz*si,y:y-groundHeight(v.x,v.z),z:dx*si+dz*co}}
 function applyVolumetricHit(v,s,isPlayer){
  if(isPlayer&&v.config?.id==='usa_m22_meme'){v.lastImpact='MEME ARMOR · NO DAMAGE';return {penetrated:false,plate:'MEME ARMOR',damaged:0,hitParts:[]}}
@@ -1486,6 +1487,8 @@ function applyVolumetricHit(v,s,isPlayer){
  const normalComponent=plate==='SIDE'?Math.abs(localDir.x):plate==='ROOF'?Math.abs(localDir.y):Math.abs(localDir.z);
  const effective=plateBase/Math.max(.28,normalComponent);
  const pen=({ap:105,he:18,aphe:125,apcr:150,heat:135,enemy:95}[s.type]||95),shellDamage=s.damage||24;v.sectionHits=(v.sectionHits||0)+1;
+ // Abstract game-only reactive armor: a finite charge absorbs an ordinary hit.
+ if(v.eraCharges>0&&s.type!=='mg'){v.eraCharges--;v.lastImpact=plate+' · REACTIVE ARMOR TRIGGERED';return {penetrated:false,plate,damaged:0,reactiveArmor:true,charges:v.eraCharges,hitParts:[]}}
  if(pen<effective){v.lastImpact=plate+' · STOPPED';return {penetrated:false,plate,damaged:0}}
  let damaged=0;const touched=new Set(),hitParts=[];
  for(let t=.12;t<=4.8;t+=.22){const q={x:impact.x+localDir.x*t,y:impact.y+localDir.y*t,z:impact.z+localDir.z*t};

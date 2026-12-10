@@ -2059,7 +2059,7 @@ afRenderPanel=function(){_afCosmeticSettingsV23();const host=document.getElement
 af.version='v24';
 af.settings=af.settings||{};af.settings.vehicleShells=af.settings.vehicleShells||{};
 af.settings.battleEra=af.settings.battleEra||'any';af.settings.dailyStamp=af.settings.dailyStamp||'';
-af.analysis=af.analysis||{lastHit:null,fortCharges:2,recovery:0};
+af.analysis=af.analysis||{lastHit:null,recovery:0};
 const afEraOptions=[['any','Any era'],['ww2','World War II'],['cold','Cold War'],['modern','Modern']];
 const afHistorical={usa_m4a3:'ww2',ger_pz4:'ww2',rus_t3476:'ww2',uk_cromwell:'ww2'};
 function afEra(id){if(afHistorical[id])return afHistorical[id];const t=allTanks.find(x=>x[0]===id);const rank=String(t?.[2]||'');if(/I|II|III|IV|V/.test(rank)&&!/[VI]/.test(rank))return 'ww2';if(/VI|VII/.test(rank))return 'cold';return 'modern'}
@@ -2076,7 +2076,7 @@ function afRenderAdvanced(){const host=document.getElementById('afAdvancedConten
  <div class="loadcard"><h3>ARMOR INSPECTION VIEWER</h3><p class="small">Game-estimated protection values, not certified real-world armor specifications.</p><div class="dossier-grid">${Object.entries(armor).map(([k,v])=>`<div class="dossier-cell"><small>${k.toUpperCase()} ARMOR</small><b>${v} mm</b></div>`).join('')}</div><p class="small">Armor values are simplified estimates derived from the vehicle's in-game armor rating. Angles and individual plate geometry are not yet modeled in this viewer.</p></div>
  <div class="loadcard"><h3>VEHICLE COMPARISON</h3><label>COMPARE AGAINST</label><select id="afCompareVehicle">${vehicleOptions}</select><div id="afCompareTable"></div></div>
  <div class="loadcard"><h3>HISTORICAL VEHICLE FILE</h3><p class="small">${afEsc(afHistoricalInfo(id))}</p><label>LINEUP ERA FILTER</label><select id="afEraSelect">${afEraOptions.map(([v,n])=>`<option value="${v}" ${af.settings.battleEra===v?'selected':''}>${n}</option>`).join('')}</select><p class="small">The era selector records your preferred historical preset. It does not currently enforce strict vehicle restrictions on battle lineups.</p></div>
- <div class="loadcard"><h3>ADVANCED BATTLE SYSTEMS</h3><p class="small">Commander independent sight: press <b>V</b>. Laser rangefinder: press <b>L</b>. Deploy a temporary barrier: press <b>B</b>. Vehicle recovery: remain near an allied vehicle while immobilized.</p><div class="dossier-grid"><div class="dossier-cell"><small>FORTIFICATION CHARGES</small><b>${af.analysis.fortCharges}</b></div><div class="dossier-cell"><small>LAST PENETRATION REVIEW</small><b>${af.analysis.lastHit?afEsc(af.analysis.lastHit):'No hit recorded'}</b></div></div></div>
+ <div class="loadcard"><h3>ADVANCED BATTLE SYSTEMS</h3><p class="small">Commander independent sight: press <b>V</b>. Laser rangefinder: press <b>L</b>. Arcade IFV missile: press <b>F</b>. Vehicle recovery: remain near an allied vehicle while immobilized.</p><div class="dossier-grid"><div class="dossier-cell"><small>LAST PENETRATION REVIEW</small><b>${af.analysis.lastHit?afEsc(af.analysis.lastHit):'No hit recorded'}</b></div></div></div>
  <div class="loadcard"><h3>DAILY CHALLENGES & COLLECTION BONUS</h3><div id="afDailyChallenges"></div><p class="small">Owning multiple vehicles in one nation grants a small Silver Coin collection bonus after battles.</p></div>`;
  host.querySelectorAll('[data-af-unlock]').forEach(b=>b.onclick=()=>afUnlockShell(id,b.dataset.afUnlock));host.querySelectorAll('[data-af-round]').forEach(inp=>inp.onchange=()=>{afSetAmmo(id,inp.dataset.afRound,inp.value);afRenderAdvanced()});const total=Object.values(load).reduce((a,b)=>a+(Number(b)||0),0);host.querySelector('#afAmmoTotal').textContent=`Loaded: ${total}/${cap} rounds`;
  const cmp=host.querySelector('#afCompareVehicle');if(cmp){cmp.value=progression.vehicles.find(x=>x!==id)||id;const draw=()=>{const other=cmp.value;host.querySelector('#afCompareTable').innerHTML=`<table><thead><tr><th>STAT</th><th>${afEsc(t?.[1]||id)}</th><th>${afEsc(allTanks.find(x=>x[0]===other)?.[1]||other)}</th></tr></thead><tbody>${afCompare(id,other).map(r=>`<tr><td>${r[0]}</td><td>${Number(r[1]).toFixed(1)}${r[3]}</td><td>${Number(r[2]).toFixed(1)}${r[3]}</td></tr>`).join('')}</tbody></table>`};cmp.onchange=draw;draw()}
@@ -2103,8 +2103,6 @@ update=function(dt){_afUpdateV24(dt);if(!player||!game.active)return;const p=pla
  for(const e of enemies){if(!e.alive||e.retreating||e.afCoverChecked)continue;e.afCoverChecked=true;const cover=obstacles.filter(o=>o.mesh&&o.kind!=='fence').sort((a,b)=>Math.hypot(a.x-e.x,a.z-e.z)-Math.hypot(b.x-e.x,b.z-e.z))[0];if(cover&&Math.hypot(cover.x-e.x,cover.z-e.z)<75){e.roamX=cover.x+(Math.random()-.5)*cover.r*2;e.roamZ=cover.z+(Math.random()-.5)*cover.r*2}}
  // Recover a disabled allied vehicle when close enough and stationary.
  const nearby=allies.some(a=>a.alive&&Math.hypot(a.x-p.x,a.z-p.z)<13);if(nearby&&Math.abs(p.speed)<.2&&p.left<35||nearby&&Math.abs(p.speed)<.2&&p.right<35){af.analysis.recovery=(af.analysis.recovery||0)+dt;if(af.analysis.recovery>9){p.left=Math.max(p.left,42);p.right=Math.max(p.right,42);af.analysis.recovery=0;toast('ALLY RECOVERY CREW · TRACKS PARTIALLY RESTORED')}}else af.analysis.recovery=0;
- // Fortified barriers have limited charges and are temporary world obstacles.
- if(keys&&keys.fortify){keys.fortify=false;if(game.objective!=='tdm'&&Math.hypot(p.x,p.z)>75){toast('FORTIFICATIONS CAN ONLY BE PLACED NEAR THE CAPTURE ZONE')}else if(af.analysis.fortCharges>0){const x=p.x+Math.sin(p.a)*12,z=p.z+Math.cos(p.a)*12,g=new THREE.Group(),m=mat(0x756e5c);const wall=new THREE.Mesh(new THREE.BoxGeometry(8,1.4,1.1),m);wall.position.y=.7;g.add(wall);g.position.set(x,groundHeight(x,z),z);g.rotation.y=p.a;scene.add(g);obstacles.push({x,z,r:5,mesh:g,kind:'fortification',hp:160,maxHp:160});af.analysis.fortCharges--;toast('FIELD BARRIER DEPLOYED · '+af.analysis.fortCharges+' LEFT')}else toast('NO FORTIFICATION CHARGES LEFT')}
  if(afConvoy&&afConvoy.active){afConvoy.progress+=dt*6.5;afConvoy.mesh.position.x=-game.map*.45+afConvoy.progress;afConvoy.mesh.position.z=22;afConvoy.mesh.rotation.y=Math.PI/2;const danger=enemies.filter(e=>e.alive&&Math.hypot(e.x-afConvoy.mesh.position.x,e.z-afConvoy.mesh.position.z)<45).length;afConvoy.hp-=danger*dt*.8;if(afConvoy.hp<=0){afConvoy.active=false;toast('CONVOY DISABLED · MISSION FAILED');endMission(false)}else if(afConvoy.progress>game.map*.9){afConvoy.active=false;toast('CONVOY ESCORT COMPLETE');endMission(true)}}
  if(game.afMode==='base'){const threats=enemies.filter(e=>e.alive&&Math.hypot(e.x,e.z)<95).length;game.afBaseHP=Math.max(0,(game.afBaseHP??100)-threats*dt*.16);const hud=document.getElementById('ballistics');if(hud&&Math.floor(game.time)%2===0)hud.textContent+=' · BASE '+Math.round(game.afBaseHP)+'%';if(game.afBaseHP<=0){toast('BASE OVERRUN');endMission(false)}}
  if(Math.floor(game.time)!==afMissionTick){afMissionTick=Math.floor(game.time);if(game.afMode==='base'&&game.time>=180){toast('BASE DEFENDED');endMission(true)}}
@@ -2171,7 +2169,7 @@ function afRenderV25(){const host=document.getElementById('afAdvancedContent');i
  <div class="dossier-grid"><div class="dossier-cell"><small>REVERSE SPEED FACTOR</small><b>${Math.round((Number(configs[id]?.reverseSpeed)||.42)*100)}%</b></div><div class="dossier-cell"><small>TURRET TRAVERSE FACTOR</small><b>${Number(configs[id]?.turretBonus||1).toFixed(2)}×</b></div><div class="dossier-cell"><small>STABILIZER GENERATION</small><b>${afEra(id)==='modern'?'III':afEra(id)==='cold'?'II':'I'}</b></div><div class="dossier-cell"><small>TRANSMISSION</small><b>6-SPEED GAME MODEL</b></div></div>
  <p class="small">In battle: J cycles suspension settings; the drivetrain model uses automatic gears and vehicle-specific reverse speed. Turret traverse and stabilizer performance are based on the selected vehicle's game profile.</p>
  <h3 style="margin-top:14px">BATTLEFIELD ENGINEERING</h3><p class="small">Roadblocks and abandoned vehicle wrecks can appear as destructible obstacles. Trees, rocks, fences, buildings and field barriers share the battlefield damage system. AI crews seek nearby cover and may withdraw when heavily damaged.</p>
- <p class="small">Mission set includes standard battles, convoy protection and base defense. Secondary objectives award extra Silver Coins and research. Capturable sectors support temporary field fortifications.</p>`;
+ <p class="small">Mission set includes standard battles, convoy protection and base defense. Secondary objectives award extra Silver Coins and research. Capturable sectors are used for objective control and resupply.</p>`;
  host.appendChild(add);
  const storage=add.querySelector('#afStorageSelect');storage.value=store;storage.onchange=()=>{af.settings.ammoStorage[id]=storage.value;afSave();toast('AMMUNITION STOWAGE · '+storage.options[storage.selectedIndex].text.toUpperCase())};
  add.querySelector('#afGenUpgrade').onclick=()=>{const cost=450+gen*350;if(gen>=3)return;if(progression.coins<cost){toast('NOT ENOUGH SILVER COINS');return}progression.coins-=cost;af.settings.shellGeneration[id]=gen+1;afSave();afRenderAdvanced();toast('AMMUNITION HANDLING GENERATION '+(gen+2)+' UNLOCKED')};
@@ -2816,4 +2814,18 @@ setTimeout(()=>{afTankLabPanel31();afTankLabPointer31()},1800);
   console.error('Armored Frontier startup error:', startupError);
 }
 
+
+/* Arcade IFV special missile: direct-fire game projectile, not a realistic guidance simulation. */
+function afCanUseArcadeMissile(){const p=player;if(!p||p.config?.helicopter)return false;const n=String(p.config?.name||p.config?.id||'').toLowerCase();return /bradley|bmp[- ]?[123]|warrior|marder|cv90|dardo|bmd|wiesel|puma|lav[- ]?25/.test(n)}
+function afFireArcadeMissile(){
+ const p=player;if(!game.active||game.paused||!afCanUseArcadeMissile())return;
+ if(p.arcadeMissileCooldown>0){toast('MISSILE SYSTEM RELOADING');return}
+ if((p.arcadeMissileAmmo??4)<=0){toast('MISSILES DEPLETED · RESPAWN TO REARM');return}
+ const shellId=game.selected,sh=shellInfo[shellId];if(!sh||!progression.shells.includes(shellId)){toast('SELECT AN UNLOCKED SHELL FIRST');return}
+ const a=p.turret,e=p.gunElevation||0,ce=Math.cos(e),se=Math.sin(e),origin={x:p.x+Math.sin(a)*4.3*ce,y:groundHeight(p.x,p.z)+2.55+4.3*se,z:p.z+Math.cos(a)*4.3*ce};
+ const speed=92,mesh=makeShell(0xffb35c);mesh.scale.set(1.35,1.35,2.1);
+ projectiles.push({a,x:origin.x,y:origin.y,z:origin.z,vx:Math.sin(a)*speed*ce,vy:speed*se,vz:Math.cos(a)*speed*ce,speed,life:5.2,gravity:1.2,owner:'player',type:shellId,damage:sh.damage,weaponVehicleId:p.config.id,mesh});
+ p.arcadeMissileAmmo=(p.arcadeMissileAmmo??4)-1;p.arcadeMissileCooldown=3.2;game.shots++;toast('ARCADE MISSILE LAUNCHED · '+p.arcadeMissileAmmo+' LEFT');
+}
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f'&&!e.repeat&&afCanUseArcadeMissile()){e.preventDefault();afFireArcadeMissile()}});
 </script></body></html>

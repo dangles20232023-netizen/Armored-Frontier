@@ -2807,14 +2807,6 @@ update=function(dt){afTankLabOriginalUpdate31(dt);afTankLabTick31(Math.min(.06,M
 document.addEventListener('DOMContentLoaded',()=>{afTankLabPanel31();afTankLabPointer31()});
 setTimeout(()=>{afTankLabPanel31();afTankLabPointer31()},1800);
 
-})();
-} catch (startupError) {
-  const overlay = document.getElementById('overlay');
-  if (overlay) { overlay.style.display = 'flex'; overlay.innerHTML = `<div id="menu"><h1>ARMORED FRONTIER</h1><p style="color:#ffb29c">The game stopped while starting.</p><p class="small">The menu could not finish initializing. Reload the file; if the issue continues, send the technical detail below.</p><p class="small">Technical detail: ${String(startupError && startupError.stack || startupError).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</p></div>`; }
-  console.error('Armored Frontier startup error:', startupError);
-}
-
-
 /* Arcade IFV special missile: direct-fire game projectile, not a realistic guidance simulation. */
 function afCanUseArcadeMissile(){const p=player;if(!p||p.config?.helicopter)return false;const n=String(p.config?.name||p.config?.id||'').toLowerCase();return /bradley|bmp[- ]?[123]|warrior|marder|cv90|dardo|bmd|wiesel/.test(n)}
 function afFireArcadeMissile(){
@@ -2828,4 +2820,13 @@ function afFireArcadeMissile(){
  p.arcadeMissileAmmo=(p.arcadeMissileAmmo??4)-1;p.arcadeMissileReadyAt=game.time+3.2;game.shots++;toast('ARCADE MISSILE LAUNCHED · '+p.arcadeMissileAmmo+' LEFT');
 }
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f'&&!e.repeat&&afCanUseArcadeMissile()){e.preventDefault();afFireArcadeMissile()}});
+
+})();
+} catch (startupError) {
+  const overlay = document.getElementById('overlay');
+  if (overlay) { overlay.style.display = 'flex'; overlay.innerHTML = `<div id="menu"><h1>ARMORED FRONTIER</h1><p style="color:#ffb29c">The game stopped while starting.</p><p class="small">The menu could not finish initializing. Reload the file; if the issue continues, send the technical detail below.</p><p class="small">Technical detail: ${String(startupError && startupError.stack || startupError).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</p></div>`; }
+  console.error('Armored Frontier startup error:', startupError);
+}
+
+
 </script></body></html>

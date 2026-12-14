@@ -1451,7 +1451,7 @@ obstacles=[];for(let i=0;i<130;i++){let x=(Math.random()-.5)*1700,z=(Math.random
  for(let lane=-4;lane<=4;lane++){
   const offset=lane*roadStep;
   for(const axis of ['x','z']){
-   const road=new THREE.Mesh(new THREE.PlaneGeometry(game.map*1.9,roadWidth),roadMat);
+   const road=new THREE.Mesh(new THREE.PlaneGeometry(axis==='x'?game.map*1.9:roadWidth,axis==='x'?roadWidth:game.map*1.9),roadMat);
    road.rotation.x=-Math.PI/2;road.position.set(axis==='x'?0:offset,.035,axis==='x'?offset:0);scene.add(road);
    for(const edge of [-1,1]){const curb=new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?game.map*1.9:.7,.18,axis==='x'?.7:game.map*1.9),sidewalkMat);curb.position.set(axis==='x'?0:offset+edge*(roadWidth/2+.45),.1,axis==='x'?offset+edge*(roadWidth/2+.45):0);scene.add(curb)}
    if(lane%2===0){for(let dash=-8;dash<=8;dash++){const mark=new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?8:.22,.025,axis==='x'?.22:8),roadMark);mark.position.set(axis==='x'?dash*105:offset,.06,axis==='x'?offset:dash*105);scene.add(mark)}}
@@ -1921,7 +1921,7 @@ function afUpdateSceneryLOD(){
  const px=player.x,pz=player.z;
  for(const o of obstacles){
   if(!o.mesh||o.hp<=0)continue;
-  if(!['building','landmark','warehouse','hangarWall','vehicleProp','sign','fence'].includes(o.kind))continue;
+  if(!['building','landmark','vehicleProp','sign','fence'].includes(o.kind))continue;
   const d2=(o.x-px)*(o.x-px)+(o.z-pz)*(o.z-pz);
   o.mesh.visible=d2<=(o.kind==='building'?760*760:900*900);
  }

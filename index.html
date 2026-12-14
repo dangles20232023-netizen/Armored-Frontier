@@ -2975,6 +2975,73 @@ function afFireArcadeMissile(){
 }
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f'&&!e.repeat&&afCanUseArcadeMissile()){e.preventDefault();afFireArcadeMissile()}});
 
+
+/* v32 Battlefield environment pass: visual upper stories, street furniture,
+   static civilian vehicles, low decorative fences, and tank-friendly cutaway. */
+const afEnv32={upperStories:[],cutaway:false};
+function afEnvBuild32(){
+ afEnv32.upperStories=[];
+ if(!scene||!Array.isArray(obstacles))return;
+ const candidates=obstacles.filter(o=>o.kind==='building'&&o.mesh?.isGroup&&o.r>5&&o.r<18);
+ // A subset of town buildings gets visible upper stories; collision remains at ground level.
+ const chosen=candidates.filter((o,i)=>((i*17+Math.floor(Math.abs(o.x*3+o.z)))%5)<2).slice(0,34);
+ const wallColors=[0x8e8879,0xa49a86,0x777a73,0xb3a58d,0x82796b];
+ for(let i=0;i<chosen.length;i++){
+  const o=chosen[i],g=o.mesh,base=o.r/0.66,w=base*(.76+Math.random()*.16),d=base*(.76+Math.random()*.16),h=3.8+Math.random()*3.1;
+  const floor=new THREE.Group();floor.name='AF_VISUAL_UPPER_STORY';floor.position.y=4.6+Math.random()*1.5;
+  const wall=new THREE.MeshStandardMaterial({color:wallColors[i%wallColors.length],roughness:.92});
+  const dark=new THREE.MeshStandardMaterial({color:0x343d3b,roughness:.38,metalness:.12});
+  const roof=new THREE.MeshStandardMaterial({color:[0x514a43,0x696052,0x454b48][i%3],roughness:.96});
+  const box=(ww,hh,dd,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,dd),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;floor.add(q)};
+  box(w,h,d,wall,0,h/2,0);box(w*1.08,.48,d*1.08,roof,0,h+.24,0);
+  for(const side of [-1,1])for(let n=-1;n<=1;n++)box(1.05,1.05,.1,dark,n*w*.27,h*.58,side*(d/2+.055));
+  // Shallow balcony ledges add readable vertical architecture without creating climbable routes.
+  if(i%3===0){box(w*.62,.18,1.1,roof,0,h*.48,d/2+.48);box(w*.62,.12,.12,dark,0,h*.48+.48,d/2+.95)}
+  floor.traverse(q=>{if(q.isMesh){q.userData.afVisualOnly=true;q.castShadow=true;q.receiveShadow=true}});
+  g.add(floor);afEnv32.upperStories.push(floor);
+ }
+ // Small street props are decorative only; they do not obstruct tank movement.
+ const propMat=new THREE.MeshStandardMaterial({color:0x454b47,roughness:.86});
+ const signMat=new THREE.MeshStandardMaterial({color:0x9a9a80,roughness:.8});
+ for(let i=0;i<28;i++){
+  const x=(Math.random()-.5)*game.map*1.55,z=(Math.random()-.5)*game.map*1.55;
+  if(Math.hypot(x,z)<65)continue;
+  const p=new THREE.Group();p.position.set(x,groundHeight(x,z),z);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.6,7),propMat);pole.position.y=1.3;p.add(pole);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(.85,.48,.08),signMat);sign.position.set(0,2.35,0);p.add(sign);scene.add(p);
+ }
+ // Static parked cars and vans add scale to streets but are scenery, not combat vehicles.
+ const carPaint=[0x555c58,0x77736a,0x454d59,0x8a8170].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.82,metalness:.12}));
+ const glass=new THREE.MeshStandardMaterial({color:0x283b40,roughness:.25,metalness:.2});
+ for(let i=0;i<18;i++){
+  const x=(Math.random()-.5)*game.map*1.35,z=(Math.random()-.5)*game.map*1.35;
+  if(Math.hypot(x,z)<90)continue;
+  const car=new THREE.Group();car.position.set(x,groundHeight(x,z),z);car.rotation.y=Math.random()*Math.PI*2;
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.72,4.1),carPaint[i%carPaint.length]);body.position.y=.68;car.add(body);
+  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.72,1.9),glass);cabin.position.set(0,1.35,-.15);car.add(cabin);
+  for(const side of [-1,1])for(const end of [-1,1]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,10),propMat);wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.03,.38,end*1.25);car.add(wheel)}
+  scene.add(car);
+ }
+}
+const afCreateWorld32=createWorld;
+createWorld=function(){afCreateWorld32();afEnvBuild32()};
+function afEnvCutaway32(){
+ afEnv32.cutaway=!afEnv32.cutaway;
+ for(const floor of afEnv32.upperStories)floor.visible=!afEnv32.cutaway;
+ toast(afEnv32.cutaway?'BUILDING CUTAWAY · UPPER STORIES HIDDEN':'BUILDING EXTERIORS RESTORED');
+}
+function afEnvPanel32(){
+ if(document.getElementById('afEnvCutaway32'))return;
+ const b=document.createElement('button');b.id='afEnvCutaway32';b.textContent='BUILDING CUTAWAY';b.style.cssText='position:fixed;right:14px;top:180px;z-index:108;font-size:9px;padding:7px 9px;display:none';
+ b.onclick=afEnvCutaway32;document.body.appendChild(b);
+ const originalStart=ui.start.onclick;
+ const show=()=>{const active=!!game.active;b.style.display=active?'block':'none'};
+ const oldStart=start;start=function(){const r=oldStart();show();return r};
+ const oldEnd=endMission;endMission=function(...args){const r=oldEnd(...args);show();return r};
+ document.addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&game.active){e.preventDefault();afEnvCutaway32()}});
+}
+document.addEventListener('DOMContentLoaded',afEnvPanel32);setTimeout(afEnvPanel32,2200);
+
 })();
 } catch (startupError) {
   const overlay = document.getElementById('overlay');

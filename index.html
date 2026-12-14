@@ -1444,6 +1444,20 @@ obstacles=[];for(let i=0;i<130;i++){let x=(Math.random()-.5)*1700,z=(Math.random
  const townMaterials=[0x918674,0xa99a80,0x77776b,0xb4a68e,0x817b6c,0x9a8f7d].map(c=>mat(c));
  const centers=[{x:0,z:0,count:92,radius:178,clear:42},{x:-game.map*.62,z:-game.map*.2,count:28,radius:148,clear:54},{x:-game.map*.62,z:game.map*.2,count:28,radius:148,clear:54},{x:game.map*.66,z:0,count:38,radius:170,clear:54}];
  const placed=[];
+ // A loose street grid gives each district connected paved routes and intersections.
+ const roadMat=new THREE.MeshStandardMaterial({color:mapType==='desert'?0x756d5e:mapType==='snow'?0x555b5b:0x454944,roughness:1});
+ const roadMark=mat(0xc4b98e,.95,.02),sidewalkMat=mat(0x77776c,.98,.02);
+ const roadWidth=13,roadStep=112;
+ for(let lane=-4;lane<=4;lane++){
+  const offset=lane*roadStep;
+  for(const axis of ['x','z']){
+   const road=new THREE.Mesh(new THREE.PlaneGeometry(game.map*1.9,roadWidth),roadMat);
+   road.rotation.x=-Math.PI/2;road.position.set(axis==='x'?0:offset,.035,axis==='x'?offset:0);scene.add(road);
+   for(const edge of [-1,1]){const curb=new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?game.map*1.9:.7,.18,axis==='x'?.7:game.map*1.9),sidewalkMat);curb.position.set(axis==='x'?0:offset+edge*(roadWidth/2+.45),.1,axis==='x'?offset+edge*(roadWidth/2+.45):0);scene.add(curb)}
+   if(lane%2===0){for(let dash=-8;dash<=8;dash++){const mark=new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?8:.22,.025,axis==='x'?.22:8),roadMark);mark.position.set(axis==='x'?dash*105:offset,.06,axis==='x'?offset:dash*105);scene.add(mark)}}
+  }
+ }
+
  for(const center of centers){
   let made=0,attempts=0;
   while(made<center.count&&attempts<center.count*18){
@@ -1452,6 +1466,8 @@ obstacles=[];for(let i=0;i<130;i++){let x=(Math.random()-.5)*1700,z=(Math.random
    const radius=Math.pow(Math.random(),1.72)*center.radius;
    const x=center.x+Math.cos(angle)*radius,z=center.z+Math.sin(angle)*radius;
    if(Math.abs(x)>game.map*.91||Math.abs(z)>game.map*.91)continue;
+   // Keep the main avenues and their junctions open for vehicle movement.
+   if(Math.min(Math.abs(x/roadStep-Math.round(x/roadStep)),Math.abs(z/roadStep-Math.round(z/roadStep)))*roadStep<17)continue;
    if(Math.hypot(x-center.x,z-center.z)<center.clear)continue;
    if(placed.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+15))continue;
    if(obstacles.some(q=>q.kind==='building'&&Math.hypot(x-q.x,z-q.z)<q.r+12))continue;
@@ -1482,7 +1498,73 @@ obstacles=[];for(let i=0;i<130;i++){let x=(Math.random()-.5)*1700,z=(Math.random
    placed.push({x,z,r:bound});made++;
   }
  }
- // Small roadside details make the approaches feel like connected settlements.
+ // Landmark town square with a fountain, low walls, benches and a clock tower.
+ {
+  const plaza=mat(0x88877a),stone=mat(0x77776b),water= new THREE.MeshStandardMaterial({color:0x426c78,roughness:.28,metalness:.08});
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(24,40),plaza);floor.rotation.x=-Math.PI/2;floor.position.set(0,groundHeight(0,0)+.045,0);scene.add(floor);
+  const basin=new THREE.Mesh(new THREE.CylinderGeometry(5.4,5.8,.8,24),stone);basin.position.set(0,groundHeight(0,0)+.45,0);scene.add(basin);
+  const pool=new THREE.Mesh(new THREE.CylinderGeometry(4.7,4.7,.12,24),water);pool.position.set(0,groundHeight(0,0)+.88,0);scene.add(pool);
+  const tower=new THREE.Group();tower.position.set(29,groundHeight(29,0),0);addBox(tower,7,23,7,stone,0,11.5,0);addBox(tower,8,1,8,mat(0x51483d),0,23.5,0);addBox(tower,5,5,5,mat(0x686052),0,26,0);scene.add(tower);obstacles.push({x:29,z:0,r:5.5,mesh:tower,kind:'landmark',hp:420,maxHp:420});
+  for(const side of [-1,1])for(let j=0;j<3;j++){const bench=new THREE.Group();bench.position.set(side*(14+j*4),groundHeight(side*(14+j*4),-13),-13);addBox(bench,3,.25,.8,mat(0x58432e),0,.7,0);addBox(bench,3,.7,.18,mat(0x58432e),0,1, -.3);scene.add(bench)}
+ }
+ // Industrial district: warehouses, rail sidings, loading bays, tanks and stacks.
+ {
+  const industrialX=game.map*.43,industrialZ=-game.map*.38,warehouseMat=mat(0x77786f),roof=mat(0x454d4b),metal=mat(0x515a58,.7,.35);
+  for(let i=0;i<4;i++){
+   const x=industrialX+(i%2)*58,z=industrialZ+Math.floor(i/2)*54,w=34+(i%2)*7,d=27,h=12;
+   const g=new THREE.Group();g.position.set(x,groundHeight(x,z),z);
+   addBox(g,w,h,d,warehouseMat,0,h/2,0);
+   addBox(g,w+1,.8,d+1,roof,0,h+.4,0);
+   // Wide drive-through loading aperture; tanks can pass through the central opening.
+   const opening=13,sideWidth=(w-opening)/2;
+   for(const side of [-1,1])addBox(g,sideWidth,h,1.2,warehouseMat,side*(opening/2+sideWidth/2),h/2,d/2);
+   addBox(g,w,2,1.2,warehouseMat,0,h-1,d/2);
+   addBox(g,opening, .35, d-2,mat(0x66685e),0,.18,0);
+   // Interior roof trusses, crates and work lights.
+   for(let t=-1;t<=1;t++){addBox(g,w-.8,.35,.45,metal,0,h*.72,t*d*.28);const crate=new THREE.Mesh(new THREE.BoxGeometry(2.4,2,2.4),mat(0x66543b));crate.position.set(t*5,1.1,-d*.22);g.add(crate)}
+   for(let side of [-1,1]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(1,.25,.45),mat(0xd6c49a,.35,.1));lamp.position.set(side*6,h-1.1,0);g.add(lamp)}
+   scene.add(g);
+   // Collision posts frame the wide entrance, leaving a vehicle-sized passage.
+   obstacles.push({x:x-opening/2-2,z:z+d/2,r:2.4,mesh:g,kind:'warehouse',hp:520,maxHp:520});
+   obstacles.push({x:x+opening/2+2,z:z+d/2,r:2.4,mesh:g,kind:'warehouse',hp:520,maxHp:520});
+   obstacles.push({x:x,z:z-d/2,r:Math.max(w,d)*.48,mesh:g,kind:'warehouse',hp:520,maxHp:520});
+   for(let side of [-1,1])obstacles.push({x:x+side*w/2,z,r:d*.48,mesh:g,kind:'warehouse',hp:520,maxHp:520});
+  }
+  for(let i=0;i<5;i++){const x=industrialX-30+i*15,z=industrialZ-42;const rail=new THREE.Mesh(new THREE.BoxGeometry(3,.12,82),metal);rail.position.set(x,groundHeight(x,z)+.12,z);scene.add(rail);for(let k=0;k<10;k++){const sleeper=new THREE.Mesh(new THREE.BoxGeometry(4,.16,.7),mat(0x554332));sleeper.position.set(x,groundHeight(x,z)+.05,z-38+k*8);scene.add(sleeper)}}
+  for(let i=0;i<3;i++){const x=industrialX+100+i*18,z=industrialZ+22,tank=new THREE.Group();tank.position.set(x,groundHeight(x,z),z);const shell=new THREE.Mesh(new THREE.CylinderGeometry(5,5,10,16),metal);shell.position.y=5;tank.add(shell);const cap=new THREE.Mesh(new THREE.CylinderGeometry(5,5,1,16),roof);cap.position.y=10.2;tank.add(cap);scene.add(tank);obstacles.push({x,z,r:6,mesh:tank,kind:'landmark',hp:300,maxHp:300})}
+ }
+ // Enterable structures: open-ended hangars with furnished interiors and a broad tank entrance.
+ {
+  const hx=-game.map*.35,hz=game.map*.43,hangarMat=mat(0x77796f),frame=mat(0x505653,.72,.3),floorMat=mat(0x62645c);
+  for(let i=0;i<2;i++){
+   const x=hx+i*88,z=hz,w=30,d=38,h=13,g=new THREE.Group();g.position.set(x,groundHeight(x,z),z);
+   const floor=new THREE.Mesh(new THREE.BoxGeometry(w,.35,d),floorMat);floor.position.y=.18;g.add(floor);
+   for(const side of [-1,1]){addBox(g,1.1,h,d,hangarMat,side*w/2,h/2,0);for(let k=-1;k<=1;k++)addBox(g,.45,.45,d,frame,side*(w/2-.7),h*.55,k*0)}
+   addBox(g,w,h,1.1,hangarMat,0,h/2,-d/2);
+   addBox(g,w,.8,1.1,hangarMat,0,h-.4,d/2);
+   for(let k=-2;k<=2;k++){addBox(g,.35,.35,d,frame,k*5,h*.78,0)}
+   for(let k=-1;k<=1;k++){const crate=new THREE.Mesh(new THREE.BoxGeometry(2.8,2.2,2.8),mat(0x65543a));crate.position.set(k*6,1.25,-8);g.add(crate)}
+   for(let k=0;k<4;k++){const light=new THREE.Mesh(new THREE.BoxGeometry(1.4,.25,.6),mat(0xd8c89d,.35,.1));light.position.set(-9+k*6,h-1,0);g.add(light)}
+   scene.add(g);
+   // The open front is intentionally unobstructed; side and rear collision volumes protect the shell.
+   obstacles.push({x:x-w/2,z,r:2.4,mesh:g,kind:'hangarWall',hp:420,maxHp:420},{x:x+w/2,z,r:2.4,mesh:g,kind:'hangarWall',hp:420,maxHp:420},{x,z:z-d/2,r:w*.48,mesh:g,kind:'hangarWall',hp:420,maxHp:420});
+  }
+ }
+ // Rural edge: farmhouses, barns, hedgerows and field tracks.
+ {
+  const farmMat=mat(0x9a8a6d),barnMat=mat(0x744d3a),fenceMat=mat(0x67543c);
+  for(let i=0;i<9;i++){const x=-game.map*.72+i*24,z=game.map*.63+(i%3)*17,g=new THREE.Group();g.position.set(x,groundHeight(x,z),z);const w=12+Math.random()*5,d=10+Math.random()*5;addBox(g,w,5,d,i%3?farmMat:barnMat,0,2.5,0);addBox(g,w+1,1,d+1,mat(0x55483b),0,5.5,0);scene.add(g);obstacles.push({x,z,r:Math.max(w,d)*.58,mesh:g,kind:'building',hp:180,maxHp:180});}
+  for(let i=0;i<12;i++){const x=-game.map*.76+i*25,z=game.map*.72;const post=new THREE.Mesh(new THREE.BoxGeometry(.2,1.3,.2),fenceMat);post.position.set(x,groundHeight(x,z)+.65,z);scene.add(post)}
+ }
+ // Street furniture, abandoned vehicles and roadside signage add readable scale.
+ {
+  const carPaint=[0x62665d,0x6c5c4d,0x777d7a,0x4e5d61].map(c=>mat(c,.8,.15)),rubber=mat(0x202321);
+  for(let i=0;i<24;i++){const x=(Math.random()-.5)*game.map*1.55,z=(Math.random()-.5)*game.map*1.55;if(Math.min(Math.abs(x/roadStep-Math.round(x/roadStep)),Math.abs(z/roadStep-Math.round(z/roadStep)))*roadStep>23)continue;const g=new THREE.Group();g.position.set(x,groundHeight(x,z),z);g.rotation.y=Math.random()*Math.PI*2;const body=new THREE.Mesh(new THREE.BoxGeometry(4.3,1.25,2),carPaint[i%carPaint.length]);body.position.y=.9;g.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.1,.9,1.8),mat(0x344347,.3,.15));cabin.position.set(-.2,1.85,0);g.add(cabin);for(const side of [-1,1])for(const axle of [-1,1]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,10),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(axle*1.35,.42,side*.95);g.add(wheel)}scene.add(g);obstacles.push({x,z,r:2.2,mesh:g,kind:'vehicleProp',hp:70,maxHp:70})}
+  const signMat=mat(0x4d5d50),signText=mat(0xc9c2a5);
+  for(let i=0;i<12;i++){const x=(Math.random()-.5)*game.map*1.5,z=(Math.random()-.5)*game.map*1.5,g=new THREE.Group();g.position.set(x,groundHeight(x,z),z);const post=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3,7),signMat);post.position.y=1.5;g.add(post);const plate=new THREE.Mesh(new THREE.BoxGeometry(2.8,.9,.12),signMat);plate.position.y=2.65;g.add(plate);const stripe=new THREE.Mesh(new THREE.BoxGeometry(2.2,.12,.14),signText);stripe.position.set(0,2.65,.08);g.add(stripe);scene.add(g);obstacles.push({x,z,r:1.1,mesh:g,kind:'sign',hp:35,maxHp:35})}
+ }
+ // Soft roadside lights, fences and vegetation are added only near roads and settlement edges.
+
  const poleMat=mat(0x4b4b43,.82,.35),lampMat=mat(0xd2c49a,.35,.2);
  for(const roadSide of [-1,1]){
   for(let i=0;i<10;i++){

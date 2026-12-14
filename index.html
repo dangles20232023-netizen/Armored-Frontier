@@ -1438,6 +1438,63 @@ const pts=[];for(let i=0;i<=20;i++){let x=-480+i*48,z=65+Math.sin(i*.32)*90;pts.
 obstacles=[];for(let i=0;i<130;i++){let x=(Math.random()-.5)*1700,z=(Math.random()-.5)*1700;if(Math.hypot(x,z)<85)continue;let tree=Math.random()<.68,group=new THREE.Group();group.position.set(x,groundHeight(x,z),z);if(tree){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,3.2,7),mat(0x4c3b29));trunk.position.y=1.6;trunk.castShadow=true;group.add(trunk);for(let j=0;j<3;j++){let crown=new THREE.Mesh(new THREE.ConeGeometry(1.4-j*.2,2.7,7),mat(j===1?0x3c5734:0x49623a));crown.position.y=3+j*1.05;crown.castShadow=true;group.add(crown)}}else{let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.5+Math.random()*2,0),mats.rock);rock.position.y=.8;rock.scale.set(1.3,.8,1);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;group.add(rock)}scene.add(group);obstacles.push({x,z,r:tree?2.1:2.8,mesh:group,kind:tree?'tree':'rock'})}
 // Dense mixed settlement: buildings are distributed across every map, with clear spawn lanes.
 {const buildingMats=[0x8c806b,0x9b8c72,0x777568,0xb2a58d,0x766d5c].map(c=>mat(c));for(let i=0;i<84;i++){let x=(Math.random()-.5)*1120,z=(Math.random()-.5)*1120;if(Math.hypot(x,z)<72)continue;let b=new THREE.Group();b.position.set(x,groundHeight(x,z),z);let w=8+Math.random()*13,d=8+Math.random()*13,h=5+Math.random()*8;addBox(b,w,h,d,buildingMats[i%buildingMats.length],0,h/2,0);addBox(b,w*1.08,.9,d*1.08,mat(0x51483d),0,h+.35,0);if(Math.random()<.55){addBox(b,w*.22,1.1,.8,mat(0x343a32),0,h*.55,d/2+.05);addBox(b,w*.22,1.1,.8,mat(0x343a32),0,h*.55,-d/2-.05)}scene.add(b);obstacles.push({x,z,r:Math.max(w,d)*.62,mesh:b,kind:'building',color:i%buildingMats.length})}}
+
+// Point-focused town expansion: denser neighborhoods around the central objective and team approaches.
+{
+ const townMaterials=[0x918674,0xa99a80,0x77776b,0xb4a68e,0x817b6c,0x9a8f7d].map(c=>mat(c));
+ const centers=[{x:0,z:0,count:92,radius:178,clear:42},{x:-game.map*.62,z:-game.map*.2,count:28,radius:148,clear:54},{x:-game.map*.62,z:game.map*.2,count:28,radius:148,clear:54},{x:game.map*.66,z:0,count:38,radius:170,clear:54}];
+ const placed=[];
+ for(const center of centers){
+  let made=0,attempts=0;
+  while(made<center.count&&attempts<center.count*18){
+   attempts++;
+   const angle=Math.random()*Math.PI*2;
+   const radius=Math.pow(Math.random(),1.72)*center.radius;
+   const x=center.x+Math.cos(angle)*radius,z=center.z+Math.sin(angle)*radius;
+   if(Math.abs(x)>game.map*.91||Math.abs(z)>game.map*.91)continue;
+   if(Math.hypot(x-center.x,z-center.z)<center.clear)continue;
+   if(placed.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+15))continue;
+   if(obstacles.some(q=>q.kind==='building'&&Math.hypot(x-q.x,z-q.z)<q.r+12))continue;
+   const b=new THREE.Group();b.position.set(x,groundHeight(x,z),z);b.rotation.y=Math.random()*Math.PI*2;
+   const w=7+Math.random()*11,d=7+Math.random()*11,h=4.5+Math.random()*8;
+   const bodyMat=townMaterials[Math.floor(Math.random()*townMaterials.length)];
+   addBox(b,w,h,d,bodyMat,0,h/2,0);
+   const roofMat=mat([0x514b43,0x686052,0x77756a,0x454b48][Math.floor(Math.random()*4)]);
+   addBox(b,w*1.08,.65,d*1.08,roofMat,0,h+.3,0);
+   const windowMat=mat(0x34474a,.3,.18);
+   for(const side of [-1,1]){
+    for(let wi=-1;wi<=1;wi++){
+     if(Math.random()<.72)addBox(b,1.05,1.15,.12,windowMat,wi*w*.27,h*.58,side*(d/2+.07));
+    }
+   }
+   if(Math.random()<.65){
+    const doorMat=mat(0x4c4031);
+    addBox(b,1.25,2,.14,doorMat,0,1, d/2+.09);
+   }
+   if(Math.random()<.3){
+    const annex=new THREE.Group();annex.position.set((Math.random()-.5)*w*.5,0,(Math.random()-.5)*d*.5);
+    addBox(annex,w*.35,h*.48,d*.35,bodyMat,0,h*.24,0);b.add(annex);
+   }
+   b.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+   scene.add(b);
+   const bound=Math.max(w,d)*.66;
+   obstacles.push({x,z,r:bound,mesh:b,kind:'building',hp:180,maxHp:180});
+   placed.push({x,z,r:bound});made++;
+  }
+ }
+ // Small roadside details make the approaches feel like connected settlements.
+ const poleMat=mat(0x4b4b43,.82,.35),lampMat=mat(0xd2c49a,.35,.2);
+ for(const roadSide of [-1,1]){
+  for(let i=0;i<10;i++){
+   const x=roadSide*(90+i*34),z=roadSide*(42+(i%2)*12);
+   if(Math.hypot(x,z)<38)continue;
+   const pole=new THREE.Group();pole.position.set(x,groundHeight(x,z),z);
+   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,4.8,7),poleMat);shaft.position.y=2.4;pole.add(shaft);
+   const head=new THREE.Mesh(new THREE.BoxGeometry(.8,.22,.38),lampMat);head.position.set(.22,4.75,0);pole.add(head);
+   scene.add(pole);
+  }
+ }
+}
 if(mapType==='snow'){mats.rock.color.setHex(0x9da7a5)}
 // distant low hills as backdrop
 for(let i=0;i<24;i++){let a=i/18*Math.PI*2,r=1140;let hill=new THREE.Mesh(new THREE.ConeGeometry(110+Math.random()*100,100+Math.random()*120,8),mat(0x788675));hill.position.set(Math.cos(a)*r,20,Math.sin(a)*r);hill.receiveShadow=true;scene.add(hill)}

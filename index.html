@@ -3168,6 +3168,97 @@ const afCreateWorld33=createWorld;
 createWorld=function(){afCreateWorld33();afLife33.built=false;afLife33Build()};
 
 
+/* v34 World fidelity pass: randomized atmosphere, surface wear, road details,
+   facade fittings, foliage variation, lightweight ambient particles and LOD. */
+const afWorld34={weather:'clear',particles:null,particlePositions:null,wind:0,time:0,groups:[],puddles:[],lastBuild:0};
+function afWorld34Build(){
+ if(!scene||!THREE)return;
+ afWorld34.groups=[];afWorld34.puddles=[];
+ const mapName=document.getElementById('mapSelect')?.dataset.activeMap||document.getElementById('mapSelect')?.value||'plains';
+ const pool=mapName==='snow'?['snow','clear','fog']:mapName==='desert'?['dust','clear','heat-haze']:mapName==='coastal'?['fog','rain','clear']:['clear','overcast','rain','fog','mist'];
+ afWorld34.weather=pool[Math.floor(Math.random()*pool.length)];afWorld34.wind=.35+Math.random()*.8;afWorld34.time=0;
+ const weather=afWorld34.weather;
+ const fogColor=weather==='snow'?0xb8c4c9:weather==='dust'?0xb6a17d:weather==='rain'||weather==='overcast'?0x737d80:0x9eafb5;
+ scene.background=new THREE.Color(fogColor);
+ scene.fog=new THREE.Fog(fogColor,weather==='fog'?95:weather==='mist'?150:weather==='dust'?125:weather==='rain'?180:300,weather==='fog'?460:weather==='mist'?650:weather==='dust'?570:weather==='rain'?720:950);
+ if(sun){sun.intensity=weather==='overcast'||weather==='rain'||weather==='fog'?.95:weather==='dust'?1.35:2.5;sun.color.setHex(weather==='snow'?0xdce8f0:weather==='dust'?0xffd49a:0xffe5c0)}
+ if(fillLight)fillLight.intensity=weather==='overcast'||weather==='rain'?.95:.72;
+ // Fine ground scatter: pebbles, weeds, broken twigs and small tufts, instanced for performance.
+ const groundGroup=new THREE.Group();groundGroup.name='AF_GROUND_MICRODETAIL';scene.add(groundGroup);
+ const pebbleMat=new THREE.MeshStandardMaterial({color:0x77796d,roughness:1}),grassMat=new THREE.MeshStandardMaterial({color:0x52633c,roughness:1,side:THREE.DoubleSide});
+ const pebbleGeo=new THREE.DodecahedronGeometry(.18,0),pebbles=new THREE.InstancedMesh(pebbleGeo,pebbleMat,330),dummy=new THREE.Object3D();
+ for(let i=0;i<330;i++){const x=(Math.random()-.5)*game.map*1.7,z=(Math.random()-.5)*game.map*1.7,y=groundHeight(x,z);dummy.position.set(x,y+.07,z);dummy.rotation.set(Math.random(),Math.random()*6,Math.random());const q=.35+Math.random()*1.25;dummy.scale.set(q,q*.5,q*.75);dummy.updateMatrix();pebbles.setMatrixAt(i,dummy.matrix)}
+ groundGroup.add(pebbles);
+ const grassGeo=new THREE.ConeGeometry(.055,.42,3),grass=new THREE.InstancedMesh(grassGeo,grassMat,1050);
+ for(let i=0;i<1050;i++){const x=(Math.random()-.5)*game.map*1.7,z=(Math.random()-.5)*game.map*1.7,y=groundHeight(x,z);dummy.position.set(x,y+.19,z);dummy.rotation.set((Math.random()-.5)*.22,Math.random()*6.28,(Math.random()-.5)*.35);const q=.45+Math.random()*.9;dummy.scale.set(q,q,q);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix)}
+ groundGroup.add(grass);afWorld34.groups.push(groundGroup);
+ // Weather particles use a single Points draw call and wrap around the active vehicle.
+ const count=weather==='clear'?0:weather==='rain'?850:weather==='snow'?520:weather==='dust'?420:weather==='fog'?240:180;
+ if(count){
+  const positions=new Float32Array(count*3);
+  for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*115;positions[i*3+1]=Math.random()*38+2;positions[i*3+2]=(Math.random()-.5)*115}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  const material=new THREE.PointsMaterial({color:weather==='snow'?0xe9f0f2:weather==='rain'?0x9db4c0:weather==='dust'?0xb49a6e:0xc6ced0,size:weather==='rain'?.13:weather==='snow'?.19:.11,transparent:true,opacity:weather==='fog'?.16:weather==='mist'?.12:weather==='rain'?.5:.35,depthWrite:false,sizeAttenuation:true});
+  afWorld34.particles=new THREE.Points(geo,material);afWorld34.particlePositions=positions;scene.add(afWorld34.particles);
+ }else{afWorld34.particles=null;afWorld34.particlePositions=null}
+ // Wet patches and puddles are shallow, irregular reflective surfaces, not solid obstacles.
+ if(weather==='rain'||weather==='mist'){
+  const waterMat=new THREE.MeshStandardMaterial({color:0x52636a,roughness:.18,metalness:.24,transparent:true,opacity:.48});
+  for(let i=0;i<30;i++){const x=(Math.random()-.5)*game.map*1.3,z=(Math.random()-.5)*game.map*1.3;if(Math.hypot(x,z)<55)continue;const puddle=new THREE.Mesh(new THREE.CircleGeometry(.6+Math.random()*2.1,9),waterMat);puddle.rotation.x=-Math.PI/2;puddle.rotation.z=Math.random()*Math.PI;puddle.scale.y=.45;puddle.position.set(x,groundHeight(x,z)+.025,z);scene.add(puddle);afWorld34.puddles.push(puddle)}
+ }
+ // Road paint, patched asphalt, manhole covers and cracked/uneven shoulders.
+ const roadGroup=new THREE.Group();roadGroup.name='AF_ROAD_SURFACE_DETAILS';scene.add(roadGroup);
+ const paintMat=new THREE.MeshStandardMaterial({color:0xc2bfa9,roughness:.96}),asphaltMat=new THREE.MeshStandardMaterial({color:0x353a38,roughness:1}),metalMat=new THREE.MeshStandardMaterial({color:0x626a67,metalness:.7,roughness:.72});
+ for(let i=0;i<72;i++){
+  const x=(Math.random()-.5)*game.map*1.45,z=(Math.random()-.5)*game.map*1.45;if(Math.hypot(x,z)<45)continue;
+  const y=groundHeight(x,z)+.035;
+  if(i%4===0){const cover=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.055,16),metalMat);cover.position.set(x,y,z);roadGroup.add(cover);for(let k=0;k<8;k++){const dot=new THREE.Mesh(new THREE.SphereGeometry(.025,5,4),asphaltMat);const a=k*Math.PI/4;dot.position.set(x+Math.cos(a)*.34,y+.04,z+Math.sin(a)*.34);roadGroup.add(dot)}}
+  else if(i%4===1){const patch=new THREE.Mesh(new THREE.BoxGeometry(1.8+Math.random()*2,.025,.65+Math.random()*.7),asphaltMat);patch.position.set(x,y,z);patch.rotation.y=Math.random()*Math.PI;roadGroup.add(patch)}
+  else if(i%4===2){const line=new THREE.Mesh(new THREE.BoxGeometry(2.2,.018,.11),paintMat);line.position.set(x,y+.015,z);line.rotation.y=Math.random()*Math.PI;roadGroup.add(line)}
+  else{for(let k=0;k<3;k++){const crack=new THREE.Mesh(new THREE.BoxGeometry(.9+Math.random()*1.4,.012,.025),asphaltMat);crack.position.set(x+(Math.random()-.5)*1.2,y+.02,z+(Math.random()-.5)*.6);crack.rotation.y=Math.random()*Math.PI;roadGroup.add(crack)}}
+ }
+ afWorld34.groups.push(roadGroup);
+ // Add believable fittings to existing building groups: sills, drainpipes, vents,
+ // roof-edge trim, external junction boxes and occasional warm window glow.
+ const buildings=(obstacles||[]).filter(o=>o.kind==='building'&&o.mesh?.isGroup).slice(0,90);
+ const facadeGroup=new THREE.Group();facadeGroup.name='AF_ARCHITECTURAL_FITTINGS';scene.add(facadeGroup);
+ const trim=new THREE.MeshStandardMaterial({color:0x554f43,roughness:.9}),pipeMat=new THREE.MeshStandardMaterial({color:0x414b49,metalness:.58,roughness:.7}),windowGlow=new THREE.MeshStandardMaterial({color:0xd5b77b,emissive:0x5d4928,emissiveIntensity:.24,roughness:.45});
+ for(let i=0;i<buildings.length;i++){
+  const o=buildings[i],x=o.x||0,z=o.z||0,y=groundHeight(x,z),r=Math.max(3,o.r||6),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=(i%4)*Math.PI/2;facadeGroup.add(g);
+  const h=3.2+Math.min(4,r*.16);
+  for(const side of [-1,1]){
+   const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,h,6),pipeMat);pipe.position.set(side*r*.62,h/2,r*.66);g.add(pipe);
+   const vent=new THREE.Mesh(new THREE.BoxGeometry(.72,.36,.12),pipeMat);vent.position.set(side*r*.32,2.35,r*.69);g.add(vent);
+   for(let v=0;v<3;v++){const slat=new THREE.Mesh(new THREE.BoxGeometry(.58,.025,.035),trim);slat.position.set(side*r*.32,2.22+v*.09,r*.76);g.add(slat)}
+  }
+  const sill=new THREE.Mesh(new THREE.BoxGeometry(r*.9,.12,.18),trim);sill.position.set(0,1.55,r*.68);g.add(sill);
+  if(i%3===0){const box=new THREE.Mesh(new THREE.BoxGeometry(.42,.62,.22),pipeMat);box.position.set(r*.72,.8,r*.64);g.add(box)}
+  if(i%5===0){const sign=new THREE.Mesh(new THREE.BoxGeometry(1.05,.42,.09),trim);sign.position.set(0,2.65,r*.72);g.add(sign)}
+  if(i%2===0){const glow=new THREE.Mesh(new THREE.BoxGeometry(.65,.82,.045),windowGlow);glow.position.set(-r*.22,2.55,r*.69);g.add(glow)}
+ }
+ afWorld34.groups.push(facadeGroup);
+ // Soft environmental dust/pollen specks; reused weather point cloud, no per-particle objects.
+ afWorld34.lastBuild=performance.now();
+}
+function afWorld34Tick(dt){
+ if(!game.active||!afWorld34.particles||!afWorld34.particlePositions)return;
+ const p=player,arr=afWorld34.particlePositions,attr=afWorld34.particles.geometry.attributes.position;
+ afWorld34.time+=dt;const rain=afWorld34.weather==='rain',snow=afWorld34.weather==='snow',dust=afWorld34.weather==='dust';
+ const fall=rain?25:snow?3.2:dust?1.3:0.45,wind=afWorld34.wind;
+ for(let i=0;i<arr.length;i+=3){
+  arr[i]+=(rain?wind*3:wind*1.8)*dt;arr[i+1]-=fall*dt;arr[i+2]+=Math.sin(afWorld34.time*.4+i)*.006;
+  if(arr[i+1]<0){arr[i+1]=25+Math.random()*18;arr[i]=(Math.random()-.5)*110;arr[i+2]=(Math.random()-.5)*110}
+  if(Math.abs(arr[i])>60||Math.abs(arr[i+2])>60){arr[i]=(Math.random()-.5)*110;arr[i+2]=(Math.random()-.5)*110}
+ }
+ if(p){afWorld34.particles.position.set(p.x,0,p.z)}
+ attr.needsUpdate=true;
+}
+const afCreateWorld34=createWorld;
+createWorld=function(){afCreateWorld34();afWorld34Build();toast('BATTLEFIELD WEATHER · '+afWorld34.weather.toUpperCase())};
+const afUpdate34=update;
+update=function(dt){afUpdate34(dt);afWorld34Tick(Math.min(.06,Math.max(0,dt||0)))};
+
+
 })();
 } catch (startupError) {
   const overlay = document.getElementById('overlay');

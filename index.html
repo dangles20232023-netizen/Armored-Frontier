@@ -3071,7 +3071,7 @@ function afLife33Build(){
    dummy.position.set(x+Math.cos(angle)*rr,y+yy,z+Math.sin(angle)*rr);
    dummy.rotation.set(rand(-.65,.65),angle+rand(-.7,.7),rand(-.65,.65));
    const s=rand(.13,.27);dummy.scale.set(s*1.5,s*.78,s*.8);dummy.updateMatrix();
-   if(leafIndex<leafCount)leafMesh.setMatrixAt(leafIndex++,dummy.matrix);
+   if(leafIndex<leafCount){leafMesh.setMatrixAt(leafIndex,dummy.matrix);leafMesh.setColorAt(leafIndex,new THREE.Color(leafMats[Math.floor(Math.random()*leafMats.length)].color));leafIndex++;}
   }
   shrubSpots.push({x,z});
  }
@@ -3241,22 +3241,70 @@ function afWorld34Build(){
  afWorld34.lastBuild=performance.now();
 }
 function afWorld34Tick(dt){
- if(!game.active||!afWorld34.particles||!afWorld34.particlePositions)return;
- const p=player,arr=afWorld34.particlePositions,attr=afWorld34.particles.geometry.attributes.position;
+ if(!game.active)return;
+ const p=player,arr=afWorld34.particlePositions,attr=afWorld34.particles?.geometry?.attributes?.position;
  afWorld34.time+=dt;const rain=afWorld34.weather==='rain',snow=afWorld34.weather==='snow',dust=afWorld34.weather==='dust';
  const fall=rain?25:snow?3.2:dust?1.3:0.45,wind=afWorld34.wind;
- for(let i=0;i<arr.length;i+=3){
-  arr[i]+=(rain?wind*3:wind*1.8)*dt;arr[i+1]-=fall*dt;arr[i+2]+=Math.sin(afWorld34.time*.4+i)*.006;
-  if(arr[i+1]<0){arr[i+1]=25+Math.random()*18;arr[i]=(Math.random()-.5)*110;arr[i+2]=(Math.random()-.5)*110}
-  if(Math.abs(arr[i])>60||Math.abs(arr[i+2])>60){arr[i]=(Math.random()-.5)*110;arr[i+2]=(Math.random()-.5)*110}
+ if(arr&&attr){
+  for(let i=0;i<arr.length;i+=3){
+   arr[i]+=(rain?wind*3:wind*1.8)*dt;arr[i+1]-=fall*dt;arr[i+2]+=Math.sin(afWorld34.time*.4+i)*.006;
+   if(arr[i+1]<0){arr[i+1]=25+Math.random()*18;arr[i]=(Math.random()-.5)*110;arr[i+2]=(Math.random()-.5)*110}
+   if(Math.abs(arr[i])>60||Math.abs(arr[i+2])>60){arr[i]=(Math.random()-.5)*110;arr[i+2]=(Math.random()-.5)*110}
+  }
+  if(p&&afWorld34.particles)afWorld34.particles.position.set(p.x,0,p.z);
+  attr.needsUpdate=true;
  }
- if(p){afWorld34.particles.position.set(p.x,0,p.z)}
- attr.needsUpdate=true;
+ // Distance-based visibility keeps far decorative clusters inexpensive.
+ if(p)for(const group of afWorld34.groups){const dx=(group.position.x||0)-p.x,dz=(group.position.z||0)-p.z;group.visible=dx*dx+dz*dz<560*560;}
+ // Tiny secondary motion on light fittings and roadside signs.
+ if(afLife33?.groups?.[1])afLife33.groups[1].children.forEach((lamp,i)=>{if(i%4===0)lamp.rotation.z=Math.sin(afWorld34.time*.8+i)*.008});
 }
 const afCreateWorld34=createWorld;
 createWorld=function(){afCreateWorld34();afWorld34Build();toast('BATTLEFIELD WEATHER · '+afWorld34.weather.toUpperCase())};
 const afUpdate34=update;
 update=function(dt){afUpdate34(dt);afWorld34Tick(Math.min(.06,Math.max(0,dt||0)))};
+
+
+/* v35 Small-life animation and overhead infrastructure. */
+const afMicroWorld35={flags:[],cables:[]};
+function afMicroWorld35Build(){
+ if(!scene||!THREE)return;
+ const group=new THREE.Group();group.name='AF_FLAGS_AND_OVERHEAD_LINES';scene.add(group);
+ const poleMat=new THREE.MeshStandardMaterial({color:0x454b47,metalness:.55,roughness:.68});
+ const flagMats=[0x777c70,0x8a795d,0x65735d,0x8b8a7c].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.96,side:THREE.DoubleSide}));
+ for(let i=0;i<12;i++){
+  const x=(Math.random()-.5)*game.map*1.4,z=(Math.random()-.5)*game.map*1.4;
+  if(Math.hypot(x,z)<80)continue;
+  const y=groundHeight(x,z),pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,4.1,7),poleMat);pole.position.set(x,y+2.05,z);group.add(pole);
+  const geo=new THREE.PlaneGeometry(1.15,.62,8,4),flag=new THREE.Mesh(geo,flagMats[i%flagMats.length]);flag.position.set(x+.62,y+3.55,z);flag.rotation.y=Math.random()*Math.PI*2;group.add(flag);afMicroWorld35.flags.push({mesh:flag,phase:Math.random()*6.28});
+ }
+ // Utility lines between selected poles add skyline detail without obstructing vehicles.
+ for(let i=0;i<8;i++){
+  const x1=(Math.random()-.5)*game.map*1.2,z1=(Math.random()-.5)*game.map*1.2,x2=x1+(Math.random()-.5)*85,z2=z1+(Math.random()-.5)*85;
+  const y1=groundHeight(x1,z1)+8,y2=groundHeight(x2,z2)+8;
+  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x1,y1,z1),new THREE.Vector3((x1+x2)/2,(y1+y2)/2-2.2,(z1+z2)/2),new THREE.Vector3(x2,y2,z2)]);
+  const cable=new THREE.Mesh(new THREE.TubeGeometry(curve,18,.025,5,false),poleMat);group.add(cable);afMicroWorld35.cables.push(cable);
+ }
+ // Small rooftop ventilation units and service pipes on a subset of existing buildings.
+ const roofs=(obstacles||[]).filter(o=>o.kind==='building'&&o.mesh?.isGroup).slice(0,40);
+ const metal=new THREE.MeshStandardMaterial({color:0x59605d,metalness:.5,roughness:.8});
+ for(let i=0;i<roofs.length;i+=2){
+  const o=roofs[i],unit=new THREE.Group();unit.position.set(o.x||0,groundHeight(o.x||0,o.z||0)+5.2,o.z||0);unit.rotation.y=i*.31;
+  const base=new THREE.Mesh(new THREE.BoxGeometry(1.6,.5,1.15),metal);base.position.y=.25;unit.add(base);
+  const top=new THREE.Mesh(new THREE.BoxGeometry(1.25,.13,.9),poleMat);top.position.y=.58;unit.add(top);
+  for(let k=0;k<4;k++){const vent=new THREE.Mesh(new THREE.BoxGeometry(.72,.035,.035),poleMat);vent.position.set(0,.4,.35-k*.2);unit.add(vent)}
+  group.add(unit);
+ }
+ afMicroWorld35.group=group;
+}
+function afMicroWorld35Tick(dt){
+ if(!game.active)return;
+ for(const f of afMicroWorld35.flags){f.mesh.rotation.y+=Math.sin((afWorld34.time||0)*1.7+f.phase)*dt*.018;f.mesh.rotation.x=Math.sin((afWorld34.time||0)*2+f.phase)*.045}
+}
+const afCreateWorld35=createWorld;
+createWorld=function(){afCreateWorld35();afMicroWorld35.flags=[];afMicroWorld35.cables=[];afMicroWorld35Build()};
+const afUpdate35=update;
+update=function(dt){afUpdate35(dt);afMicroWorld35Tick(Math.min(.06,Math.max(0,dt||0)))};
 
 
 })();

@@ -299,6 +299,10 @@ countries.russia.tanks.push(
  ['rus_mendeleev_tank','Mendeleev Tank (Unbuilt Design)','I',260,'heavy',2,72,4.8,.52,0x596d4c,'HEAVY']
 );
  
+// Temporary ground-vehicles-only build: remove every helicopter/aircraft entry
+// before the tech tree, garage, lineup, AI pools and configuration tables are built.
+for(const nation of Object.values(countries))nation.tanks=nation.tanks.filter(t=>String(t[10]||'').toUpperCase()!=='HELICOPTER'&&!/^(AIRCRAFT|PLANE|FIXED WING)$/i.test(String(t[10]||'')));
+
 // AF14 full ground-vehicle progression: double base RP costs, then build named
 // model-designation chains. Every next model is gated by research of its
 // immediate predecessor (purchase is not required).
@@ -577,7 +581,7 @@ function renderProgression(){
  const cv=document.getElementById('coinValue');if(cv)cv.textContent=progression.coins.toLocaleString();
  const vr=document.getElementById('vehicleResearch'),sr=document.getElementById('shellResearch');if(!vr||!sr)return;
  let tree=visibleTankEntries(countries[nation].tanks);vr.innerHTML='';
- const branches=['MAIN BATTLE','LIGHT','TANK DESTROYER','SPAA','HELICOPTER'];
+ const branches=['MAIN BATTLE','LIGHT','TANK DESTROYER','SPAA'];
  branches.forEach(branch=>{
   let nodes=tree.filter(t=>(t[10]||'MAIN BATTLE')===branch&&!t[11]);if(!nodes.length)return;
   let col=document.createElement('div');col.className='branch';let h=document.createElement('h3');h.textContent=branch+' BRANCH';col.appendChild(h);
